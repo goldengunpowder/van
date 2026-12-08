@@ -84,9 +84,38 @@ th{color:#6b7685;font-size:12px}td.r,th.r{text-align:right}
 .due{display:inline-block;border:1.5px solid var(--red);color:var(--red);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}.paid{display:inline-block;border:1.5px solid var(--green);color:var(--green);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}
 .vw{flex:none;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;padding:6px 8px;font-weight:700;font-size:12px}
 .tx[onclick]{cursor:pointer}
-</style>
+#printArea{display:none}
+.a4{font-family:Arial,Helvetica,sans-serif;color:#1b2430;width:186mm;margin:0 auto;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+.a4h{display:flex;align-items:center;gap:14px;background:#0B2545;color:#fff;padding:14px 16px;border-radius:10px 10px 0 0}
+.a4h img{width:64px;height:64px;border-radius:12px;background:#fff}
+.a4b{flex:1}.a4n{font-size:26px;font-weight:900;color:#E3B341;letter-spacing:1.5px}.a4s{font-size:12px;opacity:.9;margin-top:2px}
+.a4t{text-align:right}.a4t div{font-size:17px;font-weight:900;letter-spacing:2px;margin-bottom:4px}.a4t span{display:block;font-size:12px}
+.a4g{height:5px;background:#D4A72C;margin-bottom:14px}
+.a4r{display:flex;gap:14px;margin-bottom:14px;align-items:flex-start}
+.a4c{flex:1;border:1px solid #dfe3ea;border-radius:8px;padding:10px 12px}.a4c small,.a4w small,.a4amt small{display:block;color:#8a93a0;font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:4px}
+.a4c b{font-size:15px;display:block;margin-bottom:2px}.a4c table{width:100%;border-collapse:collapse}.a4c td{padding:2px 0;font-size:12px}.a4c td:last-child{text-align:right;font-weight:700}
+.a4i{width:100%;border-collapse:collapse;margin-bottom:14px}.a4i th{background:#0B2545;color:#fff;padding:8px;text-align:left;font-size:11.5px}.a4i td{padding:8px;border-bottom:1px solid #e8ebf0}
+.a4i tr:nth-child(even) td{background:#f6f7fa}.a4 .r{text-align:right}
+.a4w{flex:1;font-style:italic;padding-top:4px}
+.a4tot{width:46%;border-collapse:collapse}.a4tot td{padding:6px 8px;border-bottom:1px solid #e8ebf0}.a4tot tr.hl td{background:#D4A72C;color:#0B2545;font-weight:900;font-size:14px;border:0}
+.a4amt{text-align:center;border:2px solid #D4A72C;border-radius:10px;padding:14px;margin-bottom:14px;background:#fffaf0}.a4amt b{display:block;font-size:30px;color:#0B2545}.a4amt div{font-style:italic;margin-top:2px}
+.a4sg{display:flex;justify-content:space-between;margin-top:46px}.a4sg span{width:38%;border-top:1px solid #1b2430;text-align:center;padding-top:4px;font-size:11px;color:#555}
+.a4f{text-align:center;margin-top:18px;padding-top:8px;border-top:2px solid #D4A72C;font-size:11px;color:#555}
+
+.pd{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:13px;max-width:180mm;margin:0 auto}
+.pd.sm{font-size:11px;width:74mm}
+.pd .ph{text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px}.pd .pn{font-size:22px;font-weight:900;letter-spacing:1px}.pd.sm .pn{font-size:17px}
+.pd .pt{text-align:center;font-weight:800;font-size:15px;margin:6px 0;letter-spacing:2px}
+.pd table{width:100%;border-collapse:collapse}.pd td,.pd th{padding:3px 2px;border:0;text-align:left;font-size:inherit;color:#000}.pd .r{text-align:right}
+.pd .pi td:first-child{width:35%;color:#333}.pd .pl{margin-top:6px;border-top:1px dashed #000;border-bottom:1px dashed #000}.pd .pl th{border-bottom:1px solid #000;color:#000;font-size:inherit}
+.pd .ps{margin-top:6px}.pd .ps tr.b td{font-weight:800;border-top:1px solid #000;font-size:1.1em}
+.pd .pw{font-style:italic;margin:4px 0}.pd .pa{text-align:center;font-size:26px;font-weight:900;margin:10px 0 2px}
+.pd .sg{display:flex;justify-content:space-between;margin-top:40px}.pd .sg span{border-top:1px solid #000;padding-top:3px;width:40%;text-align:center}
+.pd .pf{text-align:center;margin-top:10px;border-top:1px dashed #000;padding-top:6px}
+@media print{body{background:#fff}#app,.sync,.toast{display:none!important}#printArea{display:block}}
+</style><style id="pageSize"></style>
 </head><body>
-<div id="sync" class="sync" onclick="trySync()"></div>
+<div id="sync" class="sync" onclick="trySync()"></div><div id="printArea"></div>
 <div id="toast" class="toast"></div>
 <div id="app"></div>
 
@@ -109,7 +138,7 @@ function enqueue(type,data){var q=queue();var it={id:uid(),type:type,data:data};
 function showSync(){var n=queue().length;var s=$('sync');s.style.display=n?'block':'none';s.textContent=n+' waiting ⟳'}
 var syncing=false;
 function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;syncing=true;
-  run('sync',S.pin,q).then(function(done){var ids=done.map(function(d){return d.id});LS.set('queue',queue().filter(function(x){return ids.indexOf(x.id)<0}));syncing=false;showSync();refresh(true)})
+  run('sync',S.pin,q).then(function(done){var ids=done.map(function(d){return d.id});var nm=LS.get('nos',{});done.forEach(function(d){if(d.no)nm[d.id]=d.no});LS.set('nos',nm);LS.set('queue',queue().filter(function(x){return ids.indexOf(x.id)<0}));syncing=false;showSync();refresh(true)})
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);setInterval(trySync,30000);
 
@@ -245,10 +274,10 @@ function saveBill(){var c=cust(S.bill.custId);var L=cartLines();if(!L.length)ret
   var it=enqueue('bill',d);S.cart={};S.hist=[['home']];S.page='done';S.arg={kind:'bill',d:d,id:it.id};render()}
 PAGES.done=function(a){var d=a.d;var c=cust(d.custId)||{};
   return '<div class="top"><h1>✅ Saved</h1><div class="sub">'+esc(d.custName)+'</div></div><div class="wrap"><div class="card" id="rcpt">'+receiptHtml(a)+'</div>'+
-  '<button class="big" style="background:#25D366;color:#fff" onclick="sendWA()">SEND ON WHATSAPP</button><button class="big" style="background:var(--navy);color:#fff" onclick="S.hist=[];go(\'home\')">HOME</button><button class="btn line" style="width:100%" onclick="newBill()">+ Next bill</button></div>'};
+  docBtns(function(){return docFromDone(S.arg)})+'<button class="big" style="background:#25D366;color:#fff;margin-top:12px" onclick="sendWA()">SEND ON WHATSAPP</button><button class="big" style="background:var(--navy);color:#fff" onclick="S.hist=[];go(\'home\')">HOME</button><button class="btn line" style="width:100%" onclick="newBill()">+ Next bill</button></div>'};
 function receiptHtml(a){var d=a.d;var h='<b style="font-size:18px">'+esc(S.data.biz)+'</b><div class="muted">'+d.date+' · '+esc(S.data.user.name)+'</div><h3 style="margin:8px 0">'+esc(d.custName)+'</h3>';
   if(a.kind==='bill')h+='<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+d.items.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'<tr><td colspan="3"><b>BILL TOTAL</b></td><td class="r"><b>'+money(d.total)+'</b></td></tr><tr><td colspan="3">Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td colspan="3">− Paid now</td><td class="r">'+money(d.paid)+'</td></tr></table>';
-  else h+=(d.bills&&d.bills.length?'<div class="muted">For bills: '+esc(d.bills.join(', '))+'</div>':'')+'<table><tr><td>Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td>− Received'+(d.mode&&d.mode!=='Cash'?' ('+esc(d.mode)+')':'')+'</td><td class="r">'+money(d.amount)+'</td></tr>'+(d.discount?'<tr><td>− Discount</td><td class="r">'+money(d.discount)+'</td></tr>':'')+'</table>';
+  else h+=(d.alloc&&d.alloc.length?'<table style="margin-bottom:6px"><tr><th>Bill</th><th class="r">Paid</th><th class="r">Balance</th></tr>'+d.alloc.map(function(x){return '<tr><td>'+esc(x.no)+'</td><td class="r">'+money(x.paid)+'</td><td class="r">'+(x.left>0?'<b style="color:var(--red)">'+money(x.left)+'</b>':'<span style="color:var(--green)">Paid</span>')+'</td></tr>'}).join('')+'</table>':'')+'<table><tr><td>Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td>− Received'+(d.mode&&d.mode!=='Cash'?' ('+esc(d.mode)+')':'')+'</td><td class="r">'+money(d.amount)+'</td></tr>'+(d.discount?'<tr><td>− Discount</td><td class="r">'+money(d.discount)+'</td></tr>':'')+'</table>';
   return h+'<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span>'+money(d.newBalance)+' SAR</span></div>'}
 function sendWA(){var a=S.arg,d=a.d;var c=cust(d.custId)||{};var t=S.data.biz+'\n'+d.date+'\n'+d.custName+'\n';
   if(a.kind==='bill'){t+='--------------------\n'+d.items.map(function(l){return l.name+'\n  '+l.qty+' x '+money(l.price)+' = '+money(l.total)}).join('\n')+'\n--------------------\nBill total: '+money(d.total)+'\nOld balance: '+money(d.oldBalance)+'\nPaid now: '+money(d.paid)}
@@ -268,6 +297,40 @@ PAGES.collect=function(id){if(!id)return head('Payment In','Choose customer')+'<
   '<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span id="pnb">'+money(c.Balance)+' SAR</span></div>'+
   '<button class="big" style="margin-top:12px" onclick="savePay(\''+id+'\')">✅ SAVE PAYMENT</button></div></div>'};
 PAGES.collect_after=function(id){if(!id){drawCusts(1);locate()}};
+
+// ---------- printable documents: invoice + receipt voucher (POS 80mm / A4 / PDF) ----------
+function docNo(id){var m=LS.get('nos',{});return m[id]||''}
+function words(n){n=Math.floor(+n||0);var a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function w(x){if(x<20)return a[x];if(x<100)return b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');if(x<1000)return a[Math.floor(x/100)]+' Hundred'+(x%100?' '+w(x%100):'');if(x<1e6)return w(Math.floor(x/1000))+' Thousand'+(x%1000?' '+w(x%1000):'');return w(Math.floor(x/1e6))+' Million'+(x%1e6?' '+w(x%1e6):'')}
+  return n?w(n)+' Riyals Only':'Zero'}
+function docFromDone(a){var d=a.d,c=cust(d.custId)||{};var o={kind:a.kind,no:docNo(a.id)||'(pending)',date:d.date,cust:d.custName,route:c.Route||'',phone:c.Phone||'',by:S.data.user.name,oldBal:d.oldBalance,newBal:d.newBalance};
+  if(a.kind==='bill'){o.items=d.items;o.total=d.total;o.paid=d.paid}else{o.amount=d.amount;o.discount=d.discount||0;o.mode=d.mode||'Cash';o.bills=d.bills||[];o.alloc=d.alloc||[];o.note=d.note||''}return o}
+function docA4(o){var D=S.data,bill=o.kind==='bill',logo='https://goldengunpowder.github.io/van/icon-192.png';
+  var h='<div class="a4"><div class="a4h"><img src="'+logo+'" crossorigin="anonymous"><div class="a4b"><div class="a4n">GOLDEN GUNPOWDER</div><div class="a4s">Premium Charcoal · '+esc(D.place||'Jeddah, KSA')+'</div><div class="a4s">Mobile: '+esc(D.phones||'')+'</div></div><div class="a4t"><div>'+(bill?'SALES INVOICE':'RECEIPT VOUCHER')+'</div><span>No: <b>'+esc(o.no)+'</b></span><span>Date: <b>'+esc(o.date)+'</b></span></div></div><div class="a4g"></div>';
+  h+='<div class="a4r"><div class="a4c"><small>'+(bill?'BILL TO':'RECEIVED FROM')+'</small><b>'+esc(o.cust)+'</b>'+(o.route?'<div>'+esc(o.route)+'</div>':'')+(o.phone?'<div>'+esc(o.phone)+'</div>':'')+'</div><div class="a4c"><small>DETAILS</small><table><tr><td>'+(bill?'Invoice No':'Receipt No')+'</td><td>'+esc(o.no)+'</td></tr><tr><td>Date</td><td>'+esc(o.date)+'</td></tr>'+(o.by?'<tr><td>Salesman</td><td>'+esc(o.by)+'</td></tr>':'')+(!bill?'<tr><td>Payment type</td><td>'+esc(o.mode)+'</td></tr>':'')+'</table></div></div>';
+  if(bill){h+='<table class="a4i"><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate (SAR)</th><th class="r">Amount (SAR)</th></tr>'+o.items.map(function(l,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="r">'+l.qty+' '+esc(l.unit||'')+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'</table>';
+    h+='<div class="a4r"><div class="a4w"><small>Amount in words</small>'+words(o.total)+'</div><table class="a4tot"><tr><td>Invoice total</td><td class="r">'+money(o.total)+'</td></tr>'+(o.paid!=null?'<tr><td>Paid now</td><td class="r">'+money(o.paid)+'</td></tr>':'')+(o.oldBal!=null?'<tr><td>Previous balance</td><td class="r">'+money(o.oldBal)+'</td></tr>':'')+(o.due!=null?'<tr class="hl"><td>Due on this invoice</td><td class="r">SAR '+money(o.due)+'</td></tr>':'')+(o.newBal!=null?'<tr class="hl"><td>BALANCE DUE</td><td class="r">SAR '+money(o.newBal)+'</td></tr>':'')+'</table></div>'}
+  else{h+='<div class="a4amt"><small>AMOUNT RECEIVED</small><b>SAR '+money(o.amount)+'</b><div>'+words(o.amount)+'</div></div>';
+    if(o.alloc&&o.alloc.length)h+='<table class="a4i"><tr><th>Against invoice</th><th>Invoice date</th><th class="r">Due before</th><th class="r">Paid now</th><th class="r">Balance on invoice</th></tr>'+o.alloc.map(function(x){return '<tr><td>'+esc(x.no)+'</td><td>'+esc(x.d||'')+'</td><td class="r">'+money(x.due)+'</td><td class="r">'+money(x.paid)+'</td><td class="r">'+(x.left>0?'<b style="color:#C0392B">'+money(x.left)+'</b>':'<b style="color:#1E8449">PAID</b>')+'</td></tr>'}).join('')+'</table>';
+    h+='<div class="a4r"><div class="a4w">'+(o.note?'<small>Note</small>'+esc(o.note):'')+'</div><table class="a4tot"><tr><td>Previous balance</td><td class="r">'+money(o.oldBal)+'</td></tr><tr><td>Received</td><td class="r">'+money(o.amount)+'</td></tr>'+(o.discount?'<tr><td>Discount</td><td class="r">'+money(o.discount)+'</td></tr>':'')+'<tr class="hl"><td>BALANCE DUE</td><td class="r">SAR '+money(o.newBal)+'</td></tr></table></div>'}
+  return h+'<div class="a4sg"><span>'+(bill?'Salesman':'Received by')+'</span><span>Customer signature</span></div><div class="a4f">Thank you for your business · GOLDEN GUNPOWDER · '+esc(D.phones||'')+'</div></div>'}
+function docHtml(o,w){if(w!=='80')return docA4(o);var D=S.data,sm=w==='80';var h='<div class="pd'+(sm?' sm':'')+'"><div class="ph"><div class="pn">GOLDEN GUNPOWDER</div><div>'+esc(D.place||'Jeddah, KSA')+'</div><div>Mobile: '+esc(D.phones||'')+'</div></div>';
+  h+='<div class="pt">'+(o.kind==='bill'?'SALES INVOICE':'RECEIPT VOUCHER')+'</div>';
+  h+='<table class="pi"><tr><td>No</td><td><b>'+esc(o.no)+'</b></td></tr><tr><td>Date</td><td>'+esc(o.date)+'</td></tr><tr><td>'+(o.kind==='bill'?'Customer':'Received from')+'</td><td><b>'+esc(o.cust)+'</b>'+(o.route?'<br>'+esc(o.route):'')+'</td></tr>'+(o.by?'<tr><td>Salesman</td><td>'+esc(o.by)+'</td></tr>':'')+'</table>';
+  if(o.kind==='bill'){h+='<table class="pl"><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>'+o.items.map(function(l,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td class="r">'+l.qty+(l.unit&&!sm?' '+esc(l.unit):'')+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'</table>';
+    h+='<table class="ps"><tr class="b"><td>TOTAL</td><td class="r">SAR '+money(o.total)+'</td></tr>'+(o.oldBal!=null?'<tr><td>Old balance</td><td class="r">'+money(o.oldBal)+'</td></tr>':'')+(o.paid!=null?'<tr><td>Paid now</td><td class="r">'+money(o.paid)+'</td></tr>':'')+(o.due!=null?'<tr><td>Due on this bill</td><td class="r">'+money(o.due)+'</td></tr>':'')+(o.newBal!=null?'<tr class="b"><td>BALANCE DUE</td><td class="r">SAR '+money(o.newBal)+'</td></tr>':'')+'</table><div class="pw">'+words(o.total)+'</div>'}
+  else{h+='<div class="pa">SAR '+money(o.amount)+'</div><div class="pw">'+words(o.amount)+'</div>'+(o.alloc&&o.alloc.length?'<table class="pl"><tr><th>Bill</th><th class="r">Due</th><th class="r">Paid</th><th class="r">Balance</th></tr>'+o.alloc.map(function(x){return '<tr><td>'+esc(x.no)+(x.d&&!sm?'<br><small>'+esc(x.d)+'</small>':'')+'</td><td class="r">'+money(x.due)+'</td><td class="r">'+money(x.paid)+'</td><td class="r">'+(x.left>0?'<b>'+money(x.left)+'</b>':'PAID')+'</td></tr>'}).join('')+'</table>':'')+'<table class="ps"><tr><td>Payment type</td><td class="r">'+esc(o.mode)+'</td></tr>'+(o.discount?'<tr><td>Discount</td><td class="r">'+money(o.discount)+'</td></tr>':'')+'<tr><td>Old balance</td><td class="r">'+money(o.oldBal)+'</td></tr><tr class="b"><td>BALANCE DUE</td><td class="r">SAR '+money(o.newBal)+'</td></tr></table>'+(o.note?'<div>Note: '+esc(o.note)+'</div>':'')+'<div class="sg"><span>Received by</span><span>Customer</span></div>'}
+  return h+'<div class="pf">Thank you</div></div>'}
+function ensureSynced(){return new Promise(function(res){if(!queue().length)return res();trySync();var n=0,t=setInterval(function(){if(!queue().length||n++>16){clearInterval(t);res()}},500)})}
+function printDoc(o,w){var pa=$('printArea');pa.innerHTML=docHtml(o,w);var st=$('pageSize');st.textContent=w==='80'?'@page{size:80mm auto;margin:2mm}':'@page{size:A4;margin:12mm}';setTimeout(function(){window.print()},200)}
+function loadPdfLib(){return window.html2pdf?Promise.resolve():new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function pdfDoc(o){toast('Making PDF…');loadPdfLib().then(function(){var el=document.createElement('div');el.innerHTML=docHtml(o,'a4');el.style.width='186mm';el.style.background='#fff';
+  var name=(o.kind==='bill'?'Invoice ':'Receipt ')+o.no.replace(/[^\w-]/g,'')+' '+o.cust.replace(/[^\w ]/g,'').slice(0,30)+'.pdf';
+  return html2pdf().set({margin:10,filename:name,html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4'}}).from(el).outputPdf('blob').then(function(b){var file=new File([b],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:name}).catch(function(){});
+    var u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove()})}).catch(function(){toast('PDF needs network — use Print')})}
+function docBtns(get){S.docGet=get;return '<div class="row" style="margin-top:10px"><button class="btn line" onclick="ensureSynced().then(function(){printDoc(S.docGet(),\'80\')})">🧾 POS 80mm</button><button class="btn line" onclick="ensureSynced().then(function(){printDoc(S.docGet(),\'a4\')})">📄 A4</button><button class="btn" style="background:#C0392B" onclick="ensureSynced().then(function(){pdfDoc(S.docGet())})">PDF</button></div>'}
+
 // ---------- one bill in full ----------
 PAGES.billview=function(a){return head('Bill '+a.no,(cust(a.cid)||{}).Name||'')+'<div class="wrap"><div class="card" id="bvc"><div class="muted">Loading bill…</div></div></div>'};
 PAGES.billview_after=function(a){run('billDetail',S.pin,a.no).then(function(b){if(!b){$('bvc').innerHTML='<p class="muted">Bill details not found (bills before 2025 have only the total).</p>';return}S.bv=b;
@@ -277,6 +340,7 @@ PAGES.billview_after=function(a){run('billDetail',S.pin,a.no).then(function(b){i
   '<table style="margin-top:6px"><tr><td><b>BILL TOTAL</b></td><td class="r"><b>SAR '+money(b.total)+'</b></td></tr>'+(b.paid?'<tr><td>Paid on the spot</td><td class="r">'+money(b.paid)+'</td></tr>':'')+'<tr><td>Paid so far</td><td class="r" style="color:var(--green)">'+money(paid)+'</td></tr></table>'+
   '<div class="nb" style="margin-top:8px;'+(due>0?'background:#fde8e6;color:var(--red)':'background:#e6f4ea;color:var(--green)')+'"><span>'+(due>0?'DUE':'FULLY PAID ✅')+'</span><span>'+(due>0?'SAR '+money(due):'')+'</span></div>'+
   (due>0?'<button class="big" style="margin-top:12px" onclick="go(\'collect\',\''+a.cid+'\')">💵 Payment In</button>':'')+
+  docBtns(function(){var c=cust(a.cid)||{};return {kind:'bill',no:b.no,date:b.date,cust:b.cust,route:c.Route||'',by:b.by,items:b.items,total:b.total,paid:b.paid||null,due:due,oldBal:null,newBal:null}})+
   '<button class="btn green" style="width:100%;margin-top:10px" onclick="shareBill('+due+',\''+a.cid+'\')">Send this bill on WhatsApp</button>'}).catch(function(){$('bvc').innerHTML='<p class="muted">Needs network</p>'})};
 function shareBill(due,cid){var b=S.bv,c=cust(cid)||{};var t='*'+S.data.biz+'*\n'+b.no+' · '+b.date+'\n'+b.cust+'\n\n'+b.items.map(function(l){return l.name+'  '+l.qty+' x '+money(l.price)+' = '+money(l.total)}).join('\n')+'\n\n*Total: SAR '+money(b.total)+'*'+(due>0?'\nDue: SAR '+money(due):'\nPaid ✅');
   open_('https://wa.me/'+(c.Phone?phone966(c.Phone):'')+'?text='+encodeURIComponent(t))}
@@ -290,7 +354,8 @@ function pbTick(){var t=pbTicked().reduce(function(s,x){return s+x.due},0);var d
 function pbAll(){var on=!S.ob.every(function(x,i){return $('pb'+i).checked});S.ob.forEach(function(x,i){$('pb'+i).checked=on});pbTick()}
 function pbCalc(){var c=cust(S.arg);var a=parseFloat($('amt').value)||0,dc=parseFloat($('disc').value)||0;$('pr').textContent=money(a);$('pd').textContent=money(dc);$('pnb').textContent=money(c.Balance-a-dc)+' SAR'}
 function savePay(id){var c=cust(id);var a=parseFloat($('amt').value)||0,dc=parseFloat($('disc').value)||0;if(a<=0&&dc<=0)return toast('Enter amount');
-  var d={date:today(),custId:id,custName:c.Name,amount:a,discount:dc,mode:S.pmode||'Cash',bills:pbTicked().map(function(x){return x.no}),note:$('nt').value,oldBalance:c.Balance,newBalance:Math.round((c.Balance-a-dc)*100)/100};
+  var pick=pbTicked();if(!pick.length)pick=S.ob;var left=a+dc,alloc=[];pick.forEach(function(x){if(left<=0.004)return;var p=Math.min(left,x.due);left-=p;alloc.push({no:x.no,d:x.d,due:x.due,paid:Math.round(p*100)/100,left:Math.round((x.due-p)*100)/100})});
+  var d={alloc:alloc,date:today(),custId:id,custName:c.Name,amount:a,discount:dc,mode:S.pmode||'Cash',bills:pbTicked().map(function(x){return x.no}),note:$('nt').value,oldBalance:c.Balance,newBalance:Math.round((c.Balance-a-dc)*100)/100};
   var it=enqueue('payment',d);S.hist=[['home']];S.page='done';S.arg={kind:'pay',d:d,id:it.id};render()}
 
 // ---------- expense ----------
