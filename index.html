@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>GOLDEN GUNPOWDER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golden GP">
+<meta name="theme-color" content="#0B2545">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#0B2545;--gold:#D4A72C;--bg:#EEF1F6;--red:#C0392B;--green:#1E8449;--blue:#1A73E8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1b2430;font-size:16px}
+.top{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px;position:sticky;top:0;z-index:5}
+.top h1{margin:4px 0 2px;font-size:22px;letter-spacing:.5px}
+.top .sub{color:var(--gold);font-size:14px}
+.back{background:none;border:0;color:#fff;font-size:16px;padding:0;margin-bottom:4px}
+.wrap{padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stats{display:flex;background:#fff;border-radius:16px;margin:-6px 14px 12px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.stats div{flex:1;text-align:center;padding:12px 4px;border-right:1px solid #e3e7ee}
+.stats div:last-child{border:0}
+.stats small{display:block;color:#6b7685;font-size:11px;font-weight:700}
+.stats b{font-size:20px}
+.big{display:block;width:100%;padding:18px;border:0;border-radius:16px;background:var(--gold);color:var(--navy);font-size:20px;font-weight:800;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:#fff;border-radius:16px;padding:16px 4px;text-align:center;border:0;font-size:13px;font-weight:700;color:#1b2430}
+.tile span{display:block;font-size:30px;margin-bottom:6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cfd6e0;border-radius:12px;font-size:16px;margin:4px 0 10px;background:#fff}
+label{font-size:13px;color:#6b7685;font-weight:700}
+.btn{padding:12px 16px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:var(--navy);color:#fff}
+.btn.gold{background:var(--gold);color:var(--navy)}.btn.green{background:#25D366;color:#fff}.btn.red{background:var(--red)}.btn.blue{background:var(--blue)}
+.btn.line{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f4}
+.li:last-child{border:0}
+.li .n{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none}
+.li .m{flex:1;min-width:0}.li .m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .m small{color:#6b7685}
+.go{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:800}
+.set{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:800}
+.amt{font-weight:800;white-space:nowrap}.amt.r{color:var(--red)}.amt.g{color:var(--green)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{border:1px solid #cfd6e0;background:#fff;border-radius:20px;padding:8px 14px;white-space:nowrap;font-weight:700}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.it{background:#fff;border-radius:14px;padding:10px;border:2px solid transparent}
+.it.on{border-color:var(--gold)}
+.it .ph{height:70px;border-radius:10px;background:#dfe6f0;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.it .ph img{width:100%;height:100%;object-fit:cover}
+.it b{display:block;font-size:14px;margin-top:6px;height:36px;overflow:hidden}
+.it small{color:#6b7685}
+.q{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.q button{width:40px;height:36px;border-radius:10px;border:0;background:var(--navy);color:#fff;font-size:20px;font-weight:800}
+.q input{width:56px;text-align:center;margin:0;padding:6px;font-weight:800}
+.add{width:100%;border:2px solid var(--navy);background:#fff;border-radius:10px;padding:8px;font-weight:800;margin-top:6px}
+.foot{position:sticky;bottom:0;background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.foot b{font-size:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #edf0f4;text-align:left}
+th{color:#6b7685;font-size:12px}td.r,th.r{text-align:right}
+.nb{background:#FFF5DA;border-radius:12px;padding:12px;display:flex;justify-content:space-between;font-weight:800;font-size:18px}
+.sync{position:fixed;top:8px;right:10px;z-index:9;background:var(--red);color:#fff;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800;display:none}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;z-index:20;display:none;max-width:90%}
+.pin{font-size:30px;text-align:center;letter-spacing:12px}
+.muted{color:#6b7685;font-size:13px}
+.hide{display:none}
+</style>
+</head><body>
+<div id="sync" class="sync" onclick="trySync()"></div>
+<div id="toast" class="toast"></div>
+<div id="app"></div>
+
+<script>
+var S = {pin:null,data:null,page:'home',cart:{},bill:null,route:'ALL',hist:[]};
+var LS = {get:function(k,d){try{return JSON.parse(localStorage.getItem('gg_'+k))||d}catch(e){return d}},set:function(k,v){try{localStorage.setItem('gg_'+k,JSON.stringify(v))}catch(e){}}};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(n){n=Math.round((+n||0)*100)/100;return n.toLocaleString('en-US',{maximumFractionDigits:2})}
+function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},2500)}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function uid(){return 'L'+Date.now()+Math.random().toString(36).slice(2,7)}
+var API='https://script.google.com/macros/s/AKfycbzZDZTpBlrRoGAUybDyrIOaaUK_RvJwfMGyH2uU3tlg6AQuHXddrtVMMNzlukXJJipM/exec';
+function run(fn){var a=[].slice.call(arguments,1);return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.err);return j.result})}
+function open_(u){window.open(u,'_blank')}
+
+// ---------- offline queue ----------
+function queue(){return LS.get('queue',[])}
+function enqueue(type,data){var q=queue();var it={id:uid(),type:type,data:data};q.push(it);LS.set('queue',q);applyLocal(it);showSync();trySync();return it}
+function showSync(){var n=queue().length;var s=$('sync');s.style.display=n?'block':'none';s.textContent=n+' waiting ⟳'}
+var syncing=false;
+function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;syncing=true;
+  run('sync',S.pin,q).then(function(done){var ids=done.map(function(d){return d.id});LS.set('queue',queue().filter(function(x){return ids.indexOf(x.id)<0}));syncing=false;showSync();refresh(true)})
+  .catch(function(){syncing=false;showSync()})}
+window.addEventListener('online',trySync);setInterval(trySync,30000);
+
+// apply a record on the phone right away so balances look right offline
+function applyLocal(it){var D=S.data;if(!D)return;var d=it.data;
+  if(it.type==='bill'){var c=cust(d.custId);if(c)c.Balance=d.newBalance;D.lastPrices=D.lastPrices||{};var lp=D.lastPrices[d.custId]=D.lastPrices[d.custId]||{};d.items.forEach(function(l){lp[l.id]=l.price});if(d.date===today()){D.stats.sales+=d.total;D.stats.collected+=d.paid}}
+  if(it.type==='payment'){var c2=cust(d.custId);if(c2)c2.Balance=Math.round((c2.Balance-d.amount)*100)/100;if(d.date===today())D.stats.collected+=d.amount}
+  if(it.type==='customer'){if(d.CustID){var c3=cust(d.CustID);if(c3)Object.assign(c3,d)}else{d.CustID=it.id;d.Balance=0;D.customers.push(d)}}
+  D.stats.toCollect=Math.round(D.customers.reduce(function(s,c){return s+(c.Balance>0?c.Balance:0)},0));
+  LS.set('data',D)}
+function cust(id){return (S.data.customers||[]).filter(function(c){return String(c.CustID)===String(id)})[0]}
+
+// ---------- start ----------
+function start(){S.pin=LS.get('pin',null);S.data=LS.get('data',null);
+  if(!S.pin){return loginPage()}
+  if(S.data){go('home')}else{$('app').innerHTML='<div class="wrap">Loading…</div>'}
+  refresh();showSync();trySync()}
+function refresh(quiet){run('bootstrap',S.pin).then(function(d){
+  // keep local-only (not yet synced) changes on top
+  S.data=d;queue().forEach(applyLocal);LS.set('data',S.data);if(!quiet||S.page==='home')render()})
+  .catch(function(e){if(String(e).indexOf('Wrong PIN')>=0){LS.set('pin',null);loginPage()}else if(!S.data){$('app').innerHTML='<div class="wrap card">No network. Open again when online.</div>'}})}
+function loginPage(){$('app').innerHTML='<div class="top"><h1>GOLDEN GUNPOWDER</h1><div class="sub">Van sales</div></div><div class="wrap"><div class="card"><label>Enter your PIN</label><input id="pin" class="pin" type="password" inputmode="numeric" maxlength="6"><button class="big" onclick="doLogin()">LOGIN</button></div></div>';$('pin').focus()}
+function doLogin(){var p=$('pin').value;run('login',p).then(function(){LS.set('pin',p);S.pin=p;start()}).catch(function(){toast('Wrong PIN')})}
+function logout(){if(confirm('Logout?')){LS.set('pin',null);LS.set('data',null);location.reload()}}
+
+function go(p,arg){if(S.page!==p)S.hist.push([S.page,S.arg]);S.page=p;S.arg=arg;render();window.scrollTo(0,0)}
+function back(){var h=S.hist.pop()||['home'];S.page=h[0];S.arg=h[1];render()}
+function head(title,sub){return '<div class="top"><button class="back" onclick="back()">‹ Back</button><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</div>'}
+function render(){var f=PAGES[S.page]||PAGES.home;$('app').innerHTML=f(S.arg);if(PAGES[S.page+'_after'])PAGES[S.page+'_after'](S.arg)}
+
+function routeSel(){var cnt={};S.data.customers.forEach(function(c){var r=c.Route||'No route';cnt[r]=(cnt[r]||0)+1});return '<label>Route</label><select style="font-size:18px;font-weight:800;padding:14px;border:2px solid var(--navy)" onchange="S.route=this.value;LS.set(\'route\',S.route);render()"><option value="ALL"'+(S.route==='ALL'?' selected':'')+'>ALL routes ('+S.data.customers.length+' shops)</option>'+routes().map(function(r){return '<option value="'+esc(r)+'"'+(r===S.route?' selected':'')+'>'+esc(r)+' ('+cnt[r]+')</option>'}).join('')+'</select>'}
+function routes(){var r={};S.data.customers.forEach(function(c){r[c.Route||'No route']=1});return Object.keys(r).sort()}
+function custsInRoute(){return S.data.customers.filter(function(c){return S.route==='ALL'||(c.Route||'No route')===S.route}).sort(function(a,b){return (+a.Seq||9999)-(+b.Seq||9999)||String(a.Name).localeCompare(b.Name)})}
+function phone966(p){p=String(p||'').replace(/\D/g,'');if(p.indexOf('05')===0)p='966'+p.slice(1);else if(p.indexOf('5')===0&&p.length===9)p='966'+p;return p}
+function mapsUrl(c){return 'https://www.google.com/maps/dir/?api=1&destination='+c.Lat+','+c.Lng+'&travelmode=driving'}
+function distM(c){if(!S.here||!hasLoc(c))return null;var R=6371000,t=Math.PI/180,dLa=(c.Lat-S.here.lat)*t,dLo=(c.Lng-S.here.lng)*t,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(S.here.lat*t)*Math.cos(c.Lat*t)*Math.sin(dLo/2)*Math.sin(dLo/2);return Math.round(2*R*Math.asin(Math.sqrt(a)))}
+function fmtD(m){return m==null?'':(m<1000?m+' m':(m/1000).toFixed(1)+' km')}
+function locate(){if(!navigator.geolocation)return;if(S.here&&Date.now()-S.here.t<60000)return;navigator.geolocation.getCurrentPosition(function(p){S.here={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};if($('cl'))drawCusts(S.page==='pickcust'||S.page==='collect'?1:0)},function(){},{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}
+function hasLoc(c){return c.Lat!==''&&c.Lat!=null&&c.Lng!==''&&c.Lng!=null}
+
+var PAGES={};
+PAGES.home=function(){var D=S.data,st=D.stats;
+  var opts=['ALL'].concat(routes()).map(function(r){return '<option'+(r===S.route?' selected':'')+'>'+esc(r)+'</option>'}).join('');
+  return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+' <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
+  '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div><small>TO COLLECT</small><b style="color:var(--red)">'+money(st.toCollect)+'</b></div></div>'+
+  '<div class="wrap"><button class="big" onclick="newBill()">🧾 NEW BILL</button><div class="tiles">'+
+  [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['🚚','Van stock','stock'],['🛒','Purchase','purchase'],['📊','Report','report']]
+  .map(function(t){return '<button class="tile" onclick="go(\''+t[2]+'\')"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>'+
+  '<p class="muted" style="text-align:center">'+D.customers.length+' customers · '+D.items.length+' items</p></div>'};
+
+// ---------- customers ----------
+PAGES.customers=function(){return head('Customers',S.route==='ALL'?'All routes':S.route)+'<div class="wrap">'+routeSel()+'<input id="q" placeholder="🔍 search shop, phone, area" oninput="drawCusts()"><div class="row" style="margin-bottom:10px"><button class="btn gold" onclick="go(\'editcust\')">+ Add shop</button></div><div class="card" id="cl"></div></div>'};
+PAGES.customers_after=function(){drawCusts();locate()};
+function drawCusts(pick){var q=($('q')&&$('q').value||'').toLowerCase();var list=(q||S.here?S.data.customers:custsInRoute()).filter(function(c){return !q||(c.Name+' '+c.Phone+' '+c.Route+' '+c.Note).toLowerCase().indexOf(q)>=0});
+  if(S.here&&!q){list=list.slice().sort(function(a,b){var x=distM(a),y=distM(b);return (x==null?1e9:x)-(y==null?1e9:y)})}
+  list=list.slice(0,150);var near=S.here&&!q&&list[0]&&distM(list[0])!=null&&distM(list[0])<300?list[0]:null;
+  $('cl').innerHTML=(near&&pick?'<div style="background:#FFF5DA;border-radius:12px;padding:12px;margin-bottom:8px" onclick="pickCust(\''+near.CustID+'\')"><small class="muted">📍 You are at</small><b style="display:block;font-size:20px">'+esc(near.Name)+'</b><small>'+fmtD(distM(near))+' away · balance '+money(near.Balance)+'</small><button class="big" style="margin:8px 0 0">TAP TO BILL THIS SHOP</button></div>':'')+(S.here&&!q?'<p class="muted" style="margin:0 0 6px">Nearest shops first</p>':'')+list.map(function(c,i){var act=pick?'onclick="pickCust(\''+c.CustID+'\')"':'onclick="go(\'cust\',\''+c.CustID+'\')"';
+    return '<div class="li"><div class="n">'+(c.Seq||i+1)+'</div><div class="m" '+act+'><b>'+esc(c.Name)+'</b><small>'+(distM(c)!=null&&S.here?'<b style="color:var(--blue)">'+fmtD(distM(c))+'</b> · ':'')+esc(c.Route||'')+(c.Note?' · '+esc(c.Note):'')+'</small></div><span class="amt '+(c.Balance>0?'r':'')+'">'+money(c.Balance)+'</span>'+
+    (pick?'':(hasLoc(c)?'<button class="go" onclick="open_(mapsUrl(cust(\''+c.CustID+'\')))">GO ➤</button>':'<button class="set" onclick="go(\'editcust\',\''+c.CustID+'\')">SET 📍</button>'))+'</div>'}).join('')||'<p class="muted">No shops</p>'}
+
+PAGES.cust=function(id){var c=cust(id);if(!c)return head('Not found');
+  return head(c.Name,(c.Route||'')+(c.Phone?' · '+c.Phone:''))+'<div class="wrap"><div class="card"><div class="nb"><span>BALANCE</span><span class="'+(c.Balance>0?'amt r':'')+'">'+money(c.Balance)+' SAR</span></div>'+(c.Note?'<p>📝 '+esc(c.Note)+'</p>':'')+
+  '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="newBill(\''+c.CustID+'\')">🧾 Bill</button><button class="btn" onclick="go(\'collect\',\''+c.CustID+'\')">💵 Collect</button></div>'+
+  '<div class="row" style="margin-top:10px">'+(hasLoc(c)?'<button class="btn blue" onclick="open_(mapsUrl(cust(\''+c.CustID+'\')))">GO ➤ Maps</button>':'<button class="btn red" onclick="go(\'editcust\',\''+c.CustID+'\')">SET 📍</button>')+(c.Phone?'<button class="btn line" onclick="open_(\'tel:'+esc(c.Phone)+'\')">📞 Call</button>':'')+'<button class="btn line" onclick="go(\'editcust\',\''+c.CustID+'\')">✏️ Edit</button></div><button class="btn line" style="width:100%;margin-top:10px" onclick="fixLoc(\''+c.CustID+'\',this)">📍 Fix location (I\'m here)</button></div>'+
+  '<div class="card"><b>History</b><div id="hist" class="muted">Loading…</div></div></div>'};
+PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){$('hist').innerHTML=h.length?'<table><tr><th>Date</th><th></th><th class="r">Bill</th><th class="r">Paid</th></tr>'+h.map(function(x){return '<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+'</td><td class="r">'+(x.a?money(x.a):'')+'</td><td class="r" style="color:var(--green)">'+(x.p?money(x.p):'')+'</td></tr>'}).join('')+'</table>':'No history'}).catch(function(){$('hist').textContent='Needs network'})};
+
+PAGES.editcust=function(id){var c=id?cust(id):{Name:'',Route:S.route==='ALL'?'':S.route,Phone:'',Note:'',Lat:'',Lng:'',Seq:''};
+  return head(id?'Edit shop':'Add shop')+'<div class="wrap"><div class="card"><label>Shop name</label><input id="cN" value="'+esc(c.Name)+'"><label>Route / area</label><input id="cR" list="rl" value="'+esc(c.Route)+'"><datalist id="rl">'+routes().map(function(r){return '<option>'+esc(r)+'</option>'}).join('')+'</datalist><label>Phone</label><input id="cP" inputmode="tel" value="'+esc(c.Phone)+'"><label>Note (e.g. back door, closed Friday till 4pm)</label><input id="cT" value="'+esc(c.Note)+'"><label>Route order no.</label><input id="cS" inputmode="numeric" value="'+esc(c.Seq)+'">'+
+  '<label>Location</label><div id="loc" class="muted">'+(hasLoc(c)?'📍 '+c.Lat+', '+c.Lng:'No location yet')+'</div><input type="hidden" id="cLa" value="'+esc(c.Lat)+'"><input type="hidden" id="cLo" value="'+esc(c.Lng)+'">'+
+  '<button class="big" style="background:var(--navy);color:#fff" onclick="myLoc()">📍 SAVE MY LOCATION HERE</button><label>…or paste a Google Maps link</label><div class="row"><input id="cU" placeholder="https://maps.app.goo.gl/…"><button class="btn" style="flex:0 0 auto" onclick="linkLoc()">Use</button></div>'+
+  '<button class="big" onclick="saveCust(\''+(id||'')+'\')">SAVE</button></div></div>'};
+function fixLoc(id,btn){if(!btn.dataset.arm){btn.dataset.arm=1;btn.style.background='#FFF5DA';btn.textContent='Tap again to save THIS spot as the shop location';return}
+  if(!navigator.geolocation)return toast('GPS not available');btn.textContent='Getting GPS…';
+  navigator.geolocation.getCurrentPosition(function(p){enqueue('customer',{CustID:id,Lat:p.coords.latitude.toFixed(6),Lng:p.coords.longitude.toFixed(6)});toast('Location updated ✓');render()},function(){btn.textContent='GPS not allowed – use Edit and paste a Maps link';delete btn.dataset.arm},{enableHighAccuracy:true,timeout:15000})}
+function setLoc(la,lo){$('cLa').value=la;$('cLo').value=lo;$('loc').textContent='📍 '+la+', '+lo+' ✓'}
+function myLoc(){if(!navigator.geolocation)return toast('GPS not available – paste a Maps link');$('loc').textContent='Getting GPS…';
+  navigator.geolocation.getCurrentPosition(function(p){setLoc(p.coords.latitude.toFixed(6),p.coords.longitude.toFixed(6))},function(){$('loc').textContent='GPS blocked – paste a Google Maps link below';toast('GPS not allowed')},{enableHighAccuracy:true,timeout:15000})}
+function linkLoc(){var u=$('cU').value.trim();if(!u)return;$('loc').textContent='Reading link…';run('resolveMapLink',S.pin,u).then(function(r){if(r)setLoc(r.lat,r.lng);else{$('loc').textContent='Could not read that link';}}).catch(function(){toast('Needs network')})}
+function saveCust(id){var d={Name:$('cN').value.trim(),Route:$('cR').value.trim(),Phone:$('cP').value.trim(),Note:$('cT').value.trim(),Seq:$('cS').value.trim(),Lat:$('cLa').value,Lng:$('cLo').value};if(!d.Name)return toast('Enter shop name');if(id)d.CustID=id;
+  enqueue('customer',d);toast('Saved');back()}
+
+// ---------- route ----------
+PAGES.route=function(){var list=custsInRoute();var withLoc=list.filter(hasLoc);
+  return head('Route · '+S.route,list.length+' shops · '+withLoc.length+' with location')+'<div class="wrap">'+routeSel()+
+  (S.route==='ALL'?'<p class="muted">Pick a route above to open it in Google Maps.</p>':'<button class="big" onclick="fullRoute()">🗺️ OPEN FULL ROUTE IN GOOGLE MAPS</button>')+
+  '<div class="card">'+list.map(function(c,i){return '<div class="li"><div class="n">'+(c.Seq||i+1)+'</div><div class="m" onclick="go(\'cust\',\''+c.CustID+'\')"><b>'+esc(c.Name)+'</b><small>'+esc(c.Note||c.Phone||'')+'</small></div>'+(hasLoc(c)?'<button class="go" onclick="open_(mapsUrl(cust(\''+c.CustID+'\')))">GO ➤</button>':'<button class="set" onclick="go(\'editcust\',\''+c.CustID+'\')">SET 📍</button>')+'</div>'}).join('')+'</div></div>'};
+function fullRoute(){var pts=custsInRoute().filter(hasLoc).map(function(c){return c.Lat+','+c.Lng});if(!pts.length)return toast('No locations in this route');
+  var parts=[];for(var i=0;i<pts.length;i+=10)parts.push(pts.slice(i,i+10));
+  var open1=function(p){var dest=p[p.length-1];var wp=p.slice(0,-1).join('|');open_('https://www.google.com/maps/dir/?api=1&destination='+dest+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving')};
+  if(parts.length===1)return open1(parts[0]);
+  $('app').insertAdjacentHTML('beforeend','<div class="wrap"><div class="card"><b>Route is long – open in parts:</b>'+parts.map(function(p,i){return '<button class="btn" style="margin:6px 6px 0 0" onclick=\'openPart('+JSON.stringify(p)+')\'>Part '+(i+1)+'</button>'}).join('')+'</div></div>');window.openPart=open1}
+
+// ---------- new bill ----------
+function newBill(custId){S.cart={};S.bill={custId:custId||null,prices:{}};if(custId)go('billitems');else go('pickcust')}
+PAGES.pickcust=function(){return head('New bill','Choose customer')+'<div class="wrap"><input id="q" placeholder="🔍 search shop" oninput="drawCusts(1)"><div class="card" id="cl"></div></div>'};
+PAGES.pickcust_after=function(){drawCusts(1);locate()};
+function pickCust(id){if(S.page==='pickcust'){S.bill.custId=id;S.page='billitems';render()}else if(S.page==='collect'){S.arg=id;render()}}
+PAGES.billitems=function(){var c=cust(S.bill.custId);return head('Bill · '+c.Name,'Old balance: '+money(c.Balance)+' SAR')+'<div class="wrap"><input id="iq" placeholder="🔍 search item" oninput="drawItems()"><div class="grid2" id="il"></div></div><div class="foot"><div><span id="cnt"></span><br><b id="tot"></b></div><button class="btn gold" onclick="go(\'billsum\')">NEXT › BILL</button></div>'};
+PAGES.billitems_after=function(){drawItems()};
+function drawItems(){var q=($('iq').value||'').toLowerCase();$('il').innerHTML=S.data.items.filter(function(i){return !q||String(i.Name).toLowerCase().indexOf(q)>=0}).map(function(i){var n=S.cart[i.ItemID]||0;
+  return '<div class="it'+(n?' on':'')+'"><div class="ph">'+(i.Photo?'<img src="'+esc(i.Photo)+'">':'📦')+'</div><b>'+esc(i.Name)+'</b><div class="row" style="gap:4px"><input style="margin:2px 0;padding:6px;font-weight:800" inputmode="decimal" value="'+priceFor(i.ItemID)+'" onchange="setPrice(\''+i.ItemID+'\',this.value)"><small style="flex:0 0 auto">SAR'+(i.Unit?' / '+esc(i.Unit):'')+'</small></div>'+(lastP(i.ItemID)!=null?'<small style="color:var(--green);font-weight:700">Last price: '+money(lastP(i.ItemID))+'</small>':'<small>List price: '+money(i.Price)+'</small>')+
+  (n?'<div class="q"><button onclick="qty(\''+i.ItemID+'\',-1)">−</button><input value="'+n+'" inputmode="decimal" onchange="setQty(\''+i.ItemID+'\',this.value)"><button onclick="qty(\''+i.ItemID+'\',1)">+</button></div>':'<button class="add" onclick="qty(\''+i.ItemID+'\',1)">+ ADD</button>')+'</div>'}).join('');cartFoot()}
+function item(id){return S.data.items.filter(function(i){return String(i.ItemID)===String(id)})[0]}
+function qty(id,d){S.cart[id]=Math.max(0,(S.cart[id]||0)+d);if(!S.cart[id])delete S.cart[id];drawItems()}
+function setQty(id,v){v=parseFloat(v)||0;if(v>0)S.cart[id]=v;else delete S.cart[id];drawItems()}
+function lastP(id){var lp=(S.data.lastPrices||{})[S.bill.custId]||{};return lp[id]}
+function priceFor(id){if(S.bill.prices[id]!=null)return S.bill.prices[id];var l=lastP(id);return l!=null?l:+item(id).Price}
+function setPrice(id,v){S.bill.prices[id]=parseFloat(v)||0;if(S.page==='billitems')cartFoot();else render()}
+function cartLines(){return Object.keys(S.cart).map(function(id){var i=item(id);var p=priceFor(id);return {id:id,name:i.Name,qty:S.cart[id],price:p,total:Math.round(S.cart[id]*p*100)/100}})}
+function cartTotal(){return Math.round(cartLines().reduce(function(s,l){return s+l.total},0)*100)/100}
+function cartFoot(){var l=cartLines();$('cnt').textContent=l.length+' items · '+l.reduce(function(s,x){return s+x.qty},0)+' pcs';$('tot').textContent=money(cartTotal())+' SAR'}
+PAGES.billsum=function(){var c=cust(S.bill.custId);var L=cartLines();var t=cartTotal();
+  return head('Bill · '+c.Name)+'<div class="wrap"><div class="card"><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+
+  L.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r"><input style="width:70px;margin:0;padding:4px;text-align:right" inputmode="decimal" value="'+l.price+'" onchange="setPrice(\''+l.id+'\',this.value)"></td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+
+  '<tr><td colspan="3"><b>BILL TOTAL</b></td><td class="r"><b>'+money(t)+'</b></td></tr></table></div>'+
+  '<div class="card"><table><tr><td>Old balance</td><td class="r">'+money(c.Balance)+'</td></tr><tr><td>+ This bill</td><td class="r">'+money(t)+'</td></tr><tr><td>− Paid now</td><td class="r"><input id="paid" style="width:110px;margin:0;text-align:right" inputmode="decimal" value="'+t+'" oninput="nb()"></td></tr></table>'+
+  '<div class="row" style="margin:8px 0"><button class="chip" onclick="$(\'paid\').value='+t+';nb()">Cash full</button><button class="chip" onclick="$(\'paid\').value=0;nb()">Credit</button><button class="chip" onclick="$(\'paid\').value='+Math.round((c.Balance+t)*100)/100+';nb()">Clear all</button></div><div class="nb"><span>NEW BALANCE</span><span id="nbv"></span></div></div>'+
+  '<button class="big" onclick="saveBill()">✅ SAVE BILL</button></div>'};
+PAGES.billsum_after=function(){nb()};
+function nb(){var c=cust(S.bill.custId);var v=Math.round((c.Balance+cartTotal()-(parseFloat($('paid').value)||0))*100)/100;$('nbv').textContent=money(v)+' SAR'}
+function saveBill(){var c=cust(S.bill.custId);var L=cartLines();if(!L.length)return toast('No items');var t=cartTotal();var paid=parseFloat($('paid').value)||0;
+  var d={date:today(),custId:c.CustID,custName:c.Name,items:L,total:t,paid:paid,oldBalance:c.Balance,newBalance:Math.round((c.Balance+t-paid)*100)/100};
+  var it=enqueue('bill',d);S.cart={};S.hist=[['home']];S.page='done';S.arg={kind:'bill',d:d,id:it.id};render()}
+PAGES.done=function(a){var d=a.d;var c=cust(d.custId)||{};
+  return '<div class="top"><h1>✅ Saved</h1><div class="sub">'+esc(d.custName)+'</div></div><div class="wrap"><div class="card" id="rcpt">'+receiptHtml(a)+'</div>'+
+  '<button class="big" style="background:#25D366;color:#fff" onclick="sendWA()">SEND ON WHATSAPP</button><button class="big" style="background:var(--navy);color:#fff" onclick="S.hist=[];go(\'home\')">HOME</button><button class="btn line" style="width:100%" onclick="newBill()">+ Next bill</button></div>'};
+function receiptHtml(a){var d=a.d;var h='<b style="font-size:18px">'+esc(S.data.biz)+'</b><div class="muted">'+d.date+' · '+esc(S.data.user.name)+'</div><h3 style="margin:8px 0">'+esc(d.custName)+'</h3>';
+  if(a.kind==='bill')h+='<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+d.items.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'<tr><td colspan="3"><b>BILL TOTAL</b></td><td class="r"><b>'+money(d.total)+'</b></td></tr><tr><td colspan="3">Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td colspan="3">− Paid now</td><td class="r">'+money(d.paid)+'</td></tr></table>';
+  else h+='<table><tr><td>Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td>− Received</td><td class="r">'+money(d.amount)+'</td></tr></table>';
+  return h+'<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span>'+money(d.newBalance)+' SAR</span></div>'}
+function sendWA(){var a=S.arg,d=a.d;var c=cust(d.custId)||{};var t=S.data.biz+'\n'+d.date+'\n'+d.custName+'\n';
+  if(a.kind==='bill'){t+='--------------------\n'+d.items.map(function(l){return l.name+'\n  '+l.qty+' x '+money(l.price)+' = '+money(l.total)}).join('\n')+'\n--------------------\nBill total: '+money(d.total)+'\nOld balance: '+money(d.oldBalance)+'\nPaid now: '+money(d.paid)}
+  else t+='Old balance: '+money(d.oldBalance)+'\nReceived: '+money(d.amount);
+  t+='\n*NEW BALANCE: '+money(d.newBalance)+' SAR*\nThank you';
+  var p=phone966(c.Phone);open_('https://wa.me/'+(p||'')+'?text='+encodeURIComponent(t))}
+
+// ---------- collect money ----------
+PAGES.collect=function(id){if(!id)return head('Collect money','Choose customer')+'<div class="wrap"><input id="q" placeholder="🔍 search shop" oninput="drawCusts(1)"><div class="card" id="cl"></div></div>';
+  var c=cust(id);return head('Collect · '+c.Name,'Balance: '+money(c.Balance)+' SAR')+'<div class="wrap"><div class="card"><label>Amount received</label><input id="amt" inputmode="decimal" style="font-size:26px;font-weight:800" value="'+(c.Balance>0?c.Balance:'')+'"><label>Note</label><input id="nt"><button class="big" onclick="savePay(\''+id+'\')">✅ SAVE</button></div></div>'};
+PAGES.collect_after=function(id){if(!id){drawCusts(1);locate()}};
+function savePay(id){var c=cust(id);var a=parseFloat($('amt').value)||0;if(a<=0)return toast('Enter amount');var d={date:today(),custId:id,custName:c.Name,amount:a,note:$('nt').value,oldBalance:c.Balance,newBalance:Math.round((c.Balance-a)*100)/100};
+  var it=enqueue('payment',d);S.hist=[['home']];S.page='done';S.arg={kind:'pay',d:d,id:it.id};render()}
+
+// ---------- expense ----------
+PAGES.expense=function(){return head('Expense')+'<div class="wrap"><div class="card"><label>Category</label><select id="ec">'+S.data.categories.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'</select><label>Amount</label><input id="ea" inputmode="decimal" style="font-size:24px;font-weight:800"><label>Note (what for)</label><input id="en" placeholder="e.g. diesel, lunch"><label>Date</label><input id="ed" type="date" value="'+today()+'"><button class="big" onclick="saveExp()">✅ SAVE EXPENSE</button></div></div>'};
+function saveExp(){var a=parseFloat($('ea').value)||0;if(a<=0)return toast('Enter amount');enqueue('expense',{date:$('ed').value,category:$('ec').value,amount:a,note:$('en').value});toast('Expense saved');back()}
+
+// ---------- purchase ----------
+PAGES.purchase=function(){return head('Purchase','Stock coming into the van')+'<div class="wrap"><div class="card"><label>Supplier</label><select id="ps">'+S.data.suppliers.map(function(s){return '<option value="'+esc(s.SupID)+'">'+esc(s.Name)+' ('+money(s.Balance)+')</option>'}).join('')+'</select>'+
+  '<div id="pl"></div><button class="btn line" style="width:100%;margin:6px 0" onclick="pLine()">+ Add item</button><div class="nb"><span>TOTAL</span><span id="pt">0</span></div><label style="display:block;margin-top:10px">Paid now</label><input id="pp" inputmode="decimal" value="0"><button class="big" onclick="savePur()">✅ SAVE PURCHASE</button></div>'+
+  '<div class="card"><b>Pay a supplier (no purchase)</b><label>Amount</label><input id="spa" inputmode="decimal"><label>Note</label><input id="spn"><button class="btn" style="width:100%" onclick="saveSupPay()">Save payment</button></div></div>'};
+PAGES.purchase_after=function(){pLine()};
+function pLine(){var d=document.createElement('div');d.className='row pline';d.innerHTML='<select class="pi" style="flex:2" onchange="this.parentNode.querySelector(\'.pr\').value=item(this.value).PurchasePrice||0;pTot()"><option value="">item…</option>'+S.data.items.map(function(i){return '<option value="'+esc(i.ItemID)+'">'+esc(i.Name)+'</option>'}).join('')+'</select><input class="pq" placeholder="qty" inputmode="decimal" oninput="pTot()"><input class="pr" placeholder="price" inputmode="decimal" oninput="pTot()">';$('pl').appendChild(d)}
+function pLines(){return [].slice.call(document.querySelectorAll('.pline')).map(function(r){var id=r.querySelector('.pi').value;var q=parseFloat(r.querySelector('.pq').value)||0;var p=parseFloat(r.querySelector('.pr').value)||0;return id&&q?{id:id,name:item(id).Name,qty:q,price:p,total:Math.round(q*p*100)/100}:null}).filter(Boolean)}
+function pTot(){$('pt').textContent=money(pLines().reduce(function(s,l){return s+l.total},0))}
+function savePur(){var L=pLines();if(!L.length)return toast('Add items');var s=$('ps');var t=Math.round(L.reduce(function(a,l){return a+l.total},0)*100)/100;
+  enqueue('purchase',{date:today(),supId:s.value,supName:s.options[s.selectedIndex].text.replace(/ \(.*$/,''),items:L,total:t,paid:parseFloat($('pp').value)||0});toast('Purchase saved');back()}
+function saveSupPay(){var a=parseFloat($('spa').value)||0;if(a<=0)return toast('Enter amount');var s=$('ps');enqueue('suppay',{date:today(),supId:s.value,supName:s.options[s.selectedIndex].text.replace(/ \(.*$/,''),amount:a,note:$('spn').value});toast('Payment saved');back()}
+
+// ---------- items / stock ----------
+PAGES.items=function(){return head('Items',S.data.items.length+' active')+'<div class="wrap"><div class="card">'+S.data.items.map(function(i){return '<div class="li"><div class="m"><b>'+esc(i.Name)+'</b><small>'+esc(i.Unit||'')+' · buy '+money(i.PurchasePrice)+'</small></div><span class="amt">'+money(i.Price)+'</span></div>'}).join('')+'</div><p class="muted">Add/edit items, prices and photos in the Google Sheet (Items tab).</p></div>'};
+PAGES.stock=function(){return head('Van stock')+'<div class="wrap"><div class="card">'+S.data.items.map(function(i){return '<div class="li"><div class="m"><b>'+esc(i.Name)+'</b></div><span class="amt '+(i.Stock<0?'r':'')+'">'+money(i.Stock)+' '+esc(i.Unit||'')+'</span></div>'}).join('')+'</div><p class="muted">Purchase adds stock, bills reduce it.</p></div>'};
+
+// ---------- bills list ----------
+PAGES.bills=function(){var q=queue().filter(function(x){return x.type==='bill'});return head('Bills')+'<div class="wrap">'+(q.length?'<div class="card"><b>Waiting to send ('+q.length+')</b>'+q.map(function(x){return '<div class="li"><div class="m"><b>'+esc(x.data.custName)+'</b><small>'+x.data.date+'</small></div><span class="amt">'+money(x.data.total)+'</span></div>'}).join('')+'</div>':'')+'<div class="card" id="bl">Today\'s bills are in the report. Full list: Google Sheet → Bills tab.</div></div>'};
+
+// ---------- report ----------
+PAGES.report=function(){var t=today();return head('Report')+'<div class="wrap"><div class="chips"><button class="chip" onclick="rep(\''+t+'\',\''+t+'\')">Today</button><button class="chip" onclick="rep(\''+t.slice(0,8)+'01\',\''+t+'\')">This month</button></div><div class="row"><input type="date" id="rf" value="'+t.slice(0,8)+'01"><input type="date" id="rt" value="'+t+'"></div><button class="btn" style="width:100%" onclick="rep($(\'rf\').value,$(\'rt\').value)">Show</button><div id="rr" style="margin-top:12px"></div>'+
+  '<div class="card"><b>Who owes most</b>'+S.data.customers.filter(function(c){return c.Balance>0}).sort(function(a,b){return b.Balance-a.Balance}).slice(0,25).map(function(c){return '<div class="li"><div class="m" onclick="go(\'cust\',\''+c.CustID+'\')"><b>'+esc(c.Name)+'</b><small>'+esc(c.Route||'')+'</small></div><span class="amt r">'+money(c.Balance)+'</span></div>'}).join('')+'</div></div>'};
+PAGES.report_after=function(){var t=today();rep(t.slice(0,8)+'01',t)};
+function rep(f,t){$('rr').innerHTML='<div class="card">Loading…</div>';run('report',S.pin,f,t).then(function(r){
+  $('rr').innerHTML='<div class="card"><b>'+f+' → '+t+'</b><table><tr><td>Bills</td><td class="r">'+r.bills+'</td></tr><tr><td>Sales</td><td class="r">'+money(r.sales)+'</td></tr><tr><td>Cash on bills</td><td class="r">'+money(r.cashOnBill)+'</td></tr><tr><td>Collections</td><td class="r">'+money(r.collections)+'</td></tr><tr><td>Expenses</td><td class="r">'+money(r.expenses)+'</td></tr><tr><td>Purchases</td><td class="r">'+money(r.purchases)+'</td></tr><tr><td>Paid to suppliers</td><td class="r">'+money(r.supPaid)+'</td></tr></table>'+
+  '<p><b>Sales by driver</b></p>'+Object.keys(r.byUser).map(function(k){return '<div class="li"><div class="m">'+esc(k)+'</div><span class="amt">'+money(r.byUser[k])+'</span></div>'}).join('')+
+  '<p><b>Expenses by category</b></p>'+Object.keys(r.byCat).map(function(k){return '<div class="li"><div class="m">'+esc(k)+'</div><span class="amt">'+money(r.byCat[k])+'</span></div>'}).join('')+'</div>'}).catch(function(){$('rr').innerHTML='<div class="card">Needs network</div>'})}
+
+S.route=LS.get('route','ALL');start();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
+</script>
+</body></html>
