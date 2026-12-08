@@ -56,7 +56,7 @@ label{font-size:13px;color:#6b7685;font-weight:700}
 .it small{color:#6b7685}
 .q{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
 .q button{width:40px;height:36px;border-radius:10px;border:0;background:var(--navy);color:#fff;font-size:20px;font-weight:800}
-.q input{width:56px;text-align:center;margin:0;padding:6px;font-weight:800}
+.q input{width:64px;font-size:18px;text-align:center;margin:0;padding:6px;font-weight:800}
 .add{width:100%;border:2px solid var(--navy);background:#fff;border-radius:10px;padding:8px;font-weight:800;margin-top:6px}
 .foot{position:sticky;bottom:0;background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
 .foot b{font-size:22px}
@@ -151,6 +151,8 @@ function applyLocal(it){var D=S.data;if(!D)return;var d=it.data;
   if(it.type==='bill'){d.items.forEach(function(l){var x=item(l.id);if(x)x.Stock=(+x.Stock||0)-l.qty})}
   if(it.type==='purchase'){D.lastBuy=D.lastBuy||{sup:{},any:{}};D.lastBuy.sup=D.lastBuy.sup||{};D.lastBuy.any=D.lastBuy.any||{};d.items.forEach(function(l){var x=item(l.id);if(x){x.Stock=(+x.Stock||0)+l.qty;x.PurchasePrice=l.price}(D.lastBuy.sup[d.supId]=D.lastBuy.sup[d.supId]||{})[l.id]=[l.price,d.date+'z'];D.lastBuy.any[l.id]=[l.price,d.date+'z',d.supName]});var sp=(D.suppliers||[]).filter(function(x){return String(x.SupID)===String(d.supId)})[0];if(sp)sp.Balance=Math.round((sp.Balance-d.total+d.paid)*100)/100}
   if(it.type==='suppay'){var sp2=(D.suppliers||[]).filter(function(x){return String(x.SupID)===String(d.supId)})[0];if(sp2)sp2.Balance=Math.round((sp2.Balance+d.amount)*100)/100}
+  if(it.type==='order'){D.orders=D.orders||[];D.orders.push({No:'',ClientId:it.id,Date:d.date,Deliver:d.deliver,CustID:d.custId,CustName:d.custName,Items:d.items,Total:d.total,Note:d.note,Status:'OPEN'})}
+  if(it.type==='orderdone'){D.orders=(D.orders||[]).filter(function(o){return o.No!==d.ref&&o.ClientId!==d.ref})}
   if(it.type==='customer'){if(d.CustID){var c3=cust(d.CustID);if(c3)Object.assign(c3,d)}else{d.CustID=it.id;d.Balance=0;D.customers.push(d)}}
   D.stats.toCollect=Math.round(D.customers.reduce(function(s,c){return s+(c.Balance>0?c.Balance:0)},0));
   LS.set('data',D)}
@@ -190,7 +192,7 @@ PAGES.home=function(){var D=S.data,st=D.stats;
   return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+' <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
   '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div><small>TO COLLECT</small><b style="color:var(--red)">'+money(st.toCollect)+'</b></div></div>'+
   '<div class="wrap"><button class="big" onclick="newBill()">🧾 NEW BILL</button><div class="tiles">'+
-  [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['🚚','Van stock','stock'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay'],['📊','Report','report']]
+  [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['🚚','Van stock','stock'],['📝','Orders'+((S.data.orders||[]).length?' ('+S.data.orders.length+')':''),'orders'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay'],['📊','Report','report']]
   .map(function(t){return '<button class="tile" onclick="go(\''+t[2]+'\')"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>'+
   '<p class="muted" style="text-align:center">'+D.customers.length+' customers · '+D.items.length+' items</p></div>'};
 
@@ -208,7 +210,7 @@ PAGES.cust=function(id){var c=cust(id);if(!c)return head('Not found');var cid="'
   return '<div class="chead"><button class="back" onclick="back()">‹</button><h2>'+esc(c.Name)+'</h2><div class="cs">'+esc(c.Route||'')+(c.Phone?' · '+esc(c.Phone):'')+'</div><div class="due">SAR <b>'+money(c.Balance)+'</b> <span>Dues</span></div></div>'+
   '<div class="cbar"><button onclick="'+(hasLoc(c)?'open_(mapsUrl(cust('+cid+')))':'go(\'editcust\','+cid+')')+'"><i style="'+(hasLoc(c)?'':'background:#fde8e6')+'">'+(hasLoc(c)?'📍':'⚠️')+'</i>'+(hasLoc(c)?'GO':'Set location')+'</button><button onclick="go(\'editcust\','+cid+')"><i>✏️</i>Edit</button><button onclick="$(\'more\').classList.toggle(\'hide\')"><i>•••</i>More</button></div>'+
   '<div class="wrap"><div id="more" class="card hide"><button class="btn line" style="width:100%;margin-bottom:8px" onclick="fixLoc('+cid+',this)">📍 Fix location (I\'m here)</button>'+(c.Phone?'<div class="row"><button class="btn line" onclick="open_(\'tel:'+esc(c.Phone)+'\')">📞 Call</button><button class="btn green" onclick="open_(\'https://wa.me/'+phone966(c.Phone)+'\')">WhatsApp</button></div>':'')+'</div>'+(c.Note?'<div class="card">📝 '+esc(c.Note)+'</div>':'')+
-  '<div class="ctiles"><button onclick="newBill('+cid+')"><i>🧾</i>New Sale</button><button onclick="go(\'collect\','+cid+')"><i>💵</i>Payment In</button><button onclick="$(\'hc\').scrollIntoView({behavior:\'smooth\'})"><i>📄</i>Transactions</button></div>'+
+  orders().filter(function(o){return String(o.CustID)===String(c.CustID)}).map(function(o){return '<div class="card" style="background:#FFF5DA"><b>📝 Order for '+esc(o.Deliver)+'</b> · SAR '+money(o.Total)+'<div class="muted">'+o.Items.map(function(l){return esc(l.name)+' × '+l.qty}).join(', ')+'</div><button class="btn gold" style="width:100%;margin-top:8px" onclick="orderToBill(\''+oref(o)+'\')">🧾 Make bill from this order</button></div>'}).join('')+'<div class="ctiles"><button onclick="newBill('+cid+')"><i>🧾</i>New Sale</button><button onclick="newOrder('+cid+')"><i>📝</i>Order</button><button onclick="go(\'collect\','+cid+')"><i>💵</i>Payment In</button><button onclick="$(\'hc\').scrollIntoView({behavior:\'smooth\'})"><i>📄</i>Transactions</button></div>'+
   '<div class="card" id="hc"><b>Transactions</b><div id="hist" class="muted">Loading…</div></div></div>'};
 PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){var c=cust(id),left=Math.round((c?c.Balance:0)*100)/100;
   h.forEach(function(x){if(x.a>0){var due=Math.max(0,Math.min(left,x.a-x.p));x.due=Math.round(due*100)/100;left-=due}});
@@ -217,7 +219,7 @@ PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){v
     return '<div class="tx"'+(bno?' onclick="go(\'billview\',{no:\''+esc(bno)+'\',due:'+(x.due||0)+',cid:\''+id+'\'})"':'')+'><div class="m"><b>'+esc(x.t.replace('SalesOn ',''))+'</b><small>'+esc(x.d)+'</small>'+(bno?'<small style="color:var(--blue);font-weight:700">View bill ›</small>':'')+'</div><div class="r"><b>SAR '+money(x.a>0?x.a:(x.a<0?-x.a:x.p))+'</b>'+st+(x.a>0&&x.p?'<small class="muted">paid on bill '+money(x.p)+'</small>':'')+'</div></div>'}).join(''):'No history'}).catch(function(){$('hist').textContent='Needs network'})};
 
 PAGES.editcust=function(id){var c=id?cust(id):{Name:'',Route:S.route==='ALL'?'':S.route,Phone:'',Note:'',Lat:'',Lng:'',Seq:''};
-  return head(id?'Edit shop':'Add shop')+'<div class="wrap"><div class="card"><label>Shop name</label><input id="cN" value="'+esc(c.Name)+'"><label>Route / area</label><input id="cR" list="rl" value="'+esc(c.Route)+'"><datalist id="rl">'+routes().map(function(r){return '<option>'+esc(r)+'</option>'}).join('')+'</datalist><label>Phone</label><input id="cP" inputmode="tel" value="'+esc(c.Phone)+'"><label>Note (e.g. back door, closed Friday till 4pm)</label><input id="cT" value="'+esc(c.Note)+'"><label>Route order no.</label><input id="cS" inputmode="numeric" value="'+esc(c.Seq)+'">'+
+  return head(id?'Edit shop':'Add shop')+'<div class="wrap"><div class="card"><label>Shop name</label><input id="cN" value="'+esc(c.Name)+'"><label>Route / area</label><select id="cRs" style="font-weight:800" onchange="routePick(this)"><option value="">— choose route —</option>'+routes().filter(function(r){return r!=='No route'}).map(function(r){return '<option'+(r===c.Route?' selected':'')+'>'+esc(r)+'</option>'}).join('')+'<option value="__new">➕ New route…</option></select><input id="cR" placeholder="type new route name" value="'+esc(c.Route)+'" style="display:none"><label>Phone</label><input id="cP" inputmode="tel" value="'+esc(c.Phone)+'"><label>Note (e.g. back door, closed Friday till 4pm)</label><input id="cT" value="'+esc(c.Note)+'"><label>Route order no.</label><input id="cS" inputmode="numeric" value="'+esc(c.Seq)+'">'+
   '<label>Location</label><div id="loc" class="muted">'+(hasLoc(c)?'📍 '+c.Lat+', '+c.Lng:'No location yet')+'</div><input type="hidden" id="cLa" value="'+esc(c.Lat)+'"><input type="hidden" id="cLo" value="'+esc(c.Lng)+'">'+
   '<button class="big" style="background:var(--navy);color:#fff" onclick="myLoc()">📍 SAVE MY LOCATION HERE</button><label>…or paste a Google Maps link</label><div class="row"><input id="cU" placeholder="https://maps.app.goo.gl/…"><button class="btn" style="flex:0 0 auto" onclick="linkLoc()">Use</button></div>'+
   '<button class="big" onclick="saveCust(\''+(id||'')+'\')">SAVE</button></div></div>'};
@@ -228,6 +230,7 @@ function setLoc(la,lo){$('cLa').value=la;$('cLo').value=lo;$('loc').textContent=
 function myLoc(){if(!navigator.geolocation)return toast('GPS not available – paste a Maps link');$('loc').textContent='Getting GPS…';
   navigator.geolocation.getCurrentPosition(function(p){setLoc(p.coords.latitude.toFixed(6),p.coords.longitude.toFixed(6))},function(){$('loc').textContent='GPS blocked – paste a Google Maps link below';toast('GPS not allowed')},{enableHighAccuracy:true,timeout:15000})}
 function linkLoc(){var u=$('cU').value.trim();if(!u)return;$('loc').textContent='Reading link…';run('resolveMapLink',S.pin,u).then(function(r){if(r)setLoc(r.lat,r.lng);else{$('loc').textContent='Could not read that link';}}).catch(function(){toast('Needs network')})}
+function routePick(el){var r=$('cR');if(el.value==='__new'){r.value='';r.style.display='block';r.focus()}else{r.value=el.value;r.style.display='none'}}
 function saveCust(id){var d={Name:$('cN').value.trim(),Route:$('cR').value.trim(),Phone:$('cP').value.trim(),Note:$('cT').value.trim(),Seq:$('cS').value.trim(),Lat:$('cLa').value,Lng:$('cLo').value};if(!d.Name)return toast('Enter shop name');if(id)d.CustID=id;
   enqueue('customer',d);toast('Saved');back()}
 
@@ -243,16 +246,37 @@ function fullRoute(){var pts=custsInRoute().filter(hasLoc).map(function(c){retur
   $('app').insertAdjacentHTML('beforeend','<div class="wrap"><div class="card"><b>Route is long – open in parts:</b>'+parts.map(function(p,i){return '<button class="btn" style="margin:6px 6px 0 0" onclick=\'openPart('+JSON.stringify(p)+')\'>Part '+(i+1)+'</button>'}).join('')+'</div></div>');window.openPart=open1}
 
 // ---------- new bill ----------
+// ---------- orders for tomorrow ----------
+function tomorrow(){var d=new Date(Date.now()+864e5);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function orders(){return (S.data.orders||[]).map(function(o){if(typeof o.Items==='string'){try{o.Items=JSON.parse(o.Items)}catch(e){o.Items=[]}}return o})}
+function newOrder(custId){S.cart={};S.bill={custId:custId,prices:{},order:true};go('billitems')}
+function saveOrder(){var c=cust(S.bill.custId);var L=cartLines();if(!L.length)return toast('No items');
+  enqueue('order',{date:today(),deliver:$('odd').value||tomorrow(),custId:c.CustID,custName:c.Name,items:L,total:cartTotal(),note:$('odn').value});S.cart={};toast('Order saved');S.hist=[['home']];go('orders')}
+function oref(o){return o.No||o.ClientId}
+function orderToBill(ref){var o=orders().filter(function(x){return oref(x)===ref})[0];if(!o)return;S.cart={};S.bill={custId:String(o.CustID),prices:{},fromOrder:ref};
+  o.Items.forEach(function(l){S.cart[l.id]=l.qty;S.bill.prices[l.id]=l.price});go('billsum')}
+function cancelOrder(ref,btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Tap again to cancel';return}enqueue('orderdone',{ref:ref,status:'CANCELLED'});render()}
+PAGES.orders=function(){var L=orders().sort(function(a,b){return String(a.Deliver).localeCompare(String(b.Deliver))}),t=today(),tm=tomorrow();
+  var grp={};L.forEach(function(o){var k=String(o.Deliver)<=t?'Today':(String(o.Deliver)===tm?'Tomorrow':String(o.Deliver));(grp[k]=grp[k]||[]).push(o)});
+  var h=head('Orders',L.length+' open orders')+'<div class="wrap">';if(!L.length)h+='<div class="card muted">No open orders. Open a customer → 📝 Order to add one.</div>';
+  Object.keys(grp).forEach(function(k){var load={};grp[k].forEach(function(o){o.Items.forEach(function(l){load[l.name]=(load[l.name]||0)+l.qty})});
+    h+='<h3 style="margin:14px 2px 6px">'+esc(k)+' · '+grp[k].length+' orders</h3><div class="card" style="background:#FFF5DA"><b>🚚 Load in van for '+esc(k)+'</b>'+Object.keys(load).map(function(n){return '<div class="row" style="padding:3px 0"><span>'+esc(n)+'</span><b style="flex:none">'+load[n]+'</b></div>'}).join('')+'</div>';
+    grp[k].forEach(function(o){var c=cust(o.CustID)||{},r=oref(o);h+='<div class="card"><div class="row"><div style="flex:1"><b style="font-size:17px">'+esc(o.CustName)+'</b><div class="muted">'+esc(c.Route||'')+' · '+esc(o.No||'new')+' · deliver '+esc(o.Deliver)+'</div></div><b style="flex:none">SAR '+money(o.Total)+'</b></div>'+
+      o.Items.map(function(l){return '<div class="muted">• '+esc(l.name)+' × '+l.qty+' @ '+money(l.price)+'</div>'}).join('')+(o.Note?'<div>📝 '+esc(o.Note)+'</div>':'')+
+      '<div class="row" style="margin-top:8px">'+(hasLoc(c)?'<button class="go" onclick="open_(mapsUrl(cust(\''+o.CustID+'\')))">GO ➤</button>':'')+'<button class="btn gold" onclick="orderToBill(\''+r+'\')">🧾 Make bill</button><button class="btn line" style="flex:0 0 auto;font-size:13px" onclick="cancelOrder(\''+r+'\',this)">Cancel</button></div></div>'})});
+  return h+'</div>'};
+
 function newBill(custId){S.cart={};S.bill={custId:custId||null,prices:{}};if(custId)go('billitems');else go('pickcust')}
 PAGES.pickcust=function(){return head('New bill','Choose customer')+'<div class="wrap"><input id="q" placeholder="🔍 search shop" oninput="drawCusts(1)"><div class="card" id="cl"></div></div>'};
 PAGES.pickcust_after=function(){drawCusts(1);locate()};
 function pickCust(id){if(S.page==='pickcust'){S.bill.custId=id;S.page='billitems';render()}else if(S.page==='collect'){S.arg=id;render()}}
-PAGES.billitems=function(){var c=cust(S.bill.custId);return head('Bill · '+c.Name,'Old balance: '+money(c.Balance)+' SAR')+'<div class="wrap"><input id="iq" placeholder="🔍 search item" oninput="drawItems()"><div class="grid2" id="il"></div></div><div class="foot"><div><span id="cnt"></span><br><b id="tot"></b></div><button class="btn gold" onclick="go(\'billsum\')">NEXT › BILL</button></div>'};
+PAGES.billitems=function(){var c=cust(S.bill.custId);return head((S.bill.order?'Order · ':'Bill · ')+c.Name,'Old balance: '+money(c.Balance)+' SAR')+'<div class="wrap"><input id="iq" placeholder="🔍 search item" oninput="drawItems()"><div class="grid2" id="il"></div></div><div class="foot"><div><span id="cnt"></span><br><b id="tot"></b></div><button class="btn gold" onclick="go(\'billsum\')">'+(S.bill.order?'NEXT › ORDER':'NEXT › BILL')+'</button></div>'};
 PAGES.billitems_after=function(){drawItems()};
 function drawItems(){var q=($('iq').value||'').toLowerCase();$('il').innerHTML=S.data.items.filter(function(i){return !q||String(i.Name).toLowerCase().indexOf(q)>=0}).map(function(i){var n=S.cart[i.ItemID]||0;
   return '<div class="it'+(n?' on':'')+'"><div class="ph">'+(i.Photo?'<img src="'+esc(i.Photo)+'">':'📦')+'</div><b>'+esc(i.Name)+'</b><div class="row" style="gap:4px"><input style="margin:2px 0;padding:6px;font-weight:800" inputmode="decimal" value="'+priceFor(i.ItemID)+'" onchange="setPrice(\''+i.ItemID+'\',this.value)"><small style="flex:0 0 auto">SAR'+(i.Unit?' / '+esc(i.Unit):'')+'</small></div>'+(lastP(i.ItemID)!=null?'<small style="color:var(--green);font-weight:700">Last price: '+money(lastP(i.ItemID))+'</small>':'<small>List price: '+money(i.Price)+'</small>')+'<div><small class="muted">Stock: </small>'+stockTxt(i)+'</div>'+
-  (n?'<div class="q"><button onclick="qty(\''+i.ItemID+'\',-1)">−</button><input value="'+n+'" inputmode="decimal" onchange="setQty(\''+i.ItemID+'\',this.value)"><button onclick="qty(\''+i.ItemID+'\',1)">+</button></div>':'<button class="add" onclick="qty(\''+i.ItemID+'\',1)">+ ADD</button>')+'</div>'}).join('');cartFoot()}
+  '<div class="q"><button onclick="qty(\''+i.ItemID+'\',-1)">−</button><input value="'+(n||'')+'" placeholder="0" inputmode="decimal" onfocus="this.select()" oninput="typeQty(\''+i.ItemID+'\',this)" onchange="drawItems()"><button onclick="qty(\''+i.ItemID+'\',1)">+</button></div></div>'}).join('');cartFoot()}
 function item(id){return S.data.items.filter(function(i){return String(i.ItemID)===String(id)})[0]}
+function typeQty(id,el){var v=parseFloat(el.value)||0;if(v>0)S.cart[id]=v;else delete S.cart[id];el.closest('.it').classList.toggle('on',v>0);cartFoot()}
 function qty(id,d){S.cart[id]=Math.max(0,(S.cart[id]||0)+d);if(!S.cart[id])delete S.cart[id];drawItems()}
 function setQty(id,v){v=parseFloat(v)||0;if(v>0)S.cart[id]=v;else delete S.cart[id];drawItems()}
 function lastP(id){var lp=(S.data.lastPrices||{})[S.bill.custId]||{};return lp[id]}
@@ -262,7 +286,8 @@ function cartLines(){return Object.keys(S.cart).map(function(id){var i=item(id);
 function cartTotal(){return Math.round(cartLines().reduce(function(s,l){return s+l.total},0)*100)/100}
 function cartFoot(){var l=cartLines();$('cnt').textContent=l.length+' items · '+l.reduce(function(s,x){return s+x.qty},0)+' pcs';$('tot').textContent=money(cartTotal())+' SAR'}
 PAGES.billsum=function(){var c=cust(S.bill.custId);var L=cartLines();var t=cartTotal();
-  return head('Bill · '+c.Name)+'<div class="wrap"><div class="card"><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+
+  if(S.bill.order)return head('Order · '+c.Name,'Deliver later')+'<div class="wrap"><div class="card"><table>'+L.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r"><input style="width:70px;margin:0;padding:4px;text-align:right" inputmode="decimal" value="'+l.price+'" onchange="setPrice(\''+l.id+'\',this.value)"></td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'<tr><td colspan="3"><b>ORDER TOTAL</b></td><td class="r"><b>'+money(t)+'</b></td></tr></table><label>Deliver on</label><input id="odd" type="date" value="'+tomorrow()+'"><label>Note (time, phone call, etc.)</label><input id="odn"><button class="big" onclick="saveOrder()">📝 SAVE ORDER</button></div></div>';
+  return head((S.bill.fromOrder?'Bill from order · ':'Bill · ')+c.Name)+'<div class="wrap"><div class="card"><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+
   L.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r"><input style="width:70px;margin:0;padding:4px;text-align:right" inputmode="decimal" value="'+l.price+'" onchange="setPrice(\''+l.id+'\',this.value)"></td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+
   '<tr><td colspan="3"><b>BILL TOTAL</b></td><td class="r"><b>'+money(t)+'</b></td></tr></table></div>'+
   '<div class="card"><table><tr><td>Old balance</td><td class="r">'+money(c.Balance)+'</td></tr><tr><td>+ This bill</td><td class="r">'+money(t)+'</td></tr><tr><td>− Paid now</td><td class="r"><input id="paid" style="width:110px;margin:0;text-align:right" inputmode="decimal" value="'+t+'" oninput="nb()"></td></tr></table>'+
@@ -272,7 +297,7 @@ PAGES.billsum_after=function(){nb()};
 function nb(){var c=cust(S.bill.custId);var v=Math.round((c.Balance+cartTotal()-(parseFloat($('paid').value)||0))*100)/100;$('nbv').textContent=money(v)+' SAR'}
 function saveBill(){var c=cust(S.bill.custId);var L=cartLines();if(!L.length)return toast('No items');var t=cartTotal();var paid=parseFloat($('paid').value)||0;
   var d={date:today(),custId:c.CustID,custName:c.Name,items:L,total:t,paid:paid,oldBalance:c.Balance,newBalance:Math.round((c.Balance+t-paid)*100)/100};
-  var it=enqueue('bill',d);S.cart={};S.hist=[['home']];S.page='done';S.arg={kind:'bill',d:d,id:it.id};render()}
+  var it=enqueue('bill',d);if(S.bill.fromOrder)enqueue('orderdone',{ref:S.bill.fromOrder,status:'BILLED'});S.cart={};S.hist=[['home']];S.page='done';S.arg={kind:'bill',d:d,id:it.id};render()}
 PAGES.done=function(a){var d=a.d;var c=cust(d.custId)||{};
   return '<div class="top"><h1>✅ Saved</h1><div class="sub">'+esc(d.custName||d.supName)+'</div></div><div class="wrap"><div class="card" id="rcpt">'+receiptHtml(a)+'</div>'+
   docBtns(function(){return docFromDone(S.arg)})+'<button class="big" style="background:#25D366;color:#fff;margin-top:12px" onclick="sendWA()">SEND ON WHATSAPP</button><button class="big" style="background:var(--navy);color:#fff" onclick="S.hist=[];go(\'home\')">HOME</button><button class="btn line" style="width:100%" onclick="newBill()">+ Next bill</button></div>'};
@@ -377,7 +402,7 @@ function drawPur(){var sid=$('ps').value,q=($('pq').value||'').toLowerCase();
     return '<div class="it'+(qt?' on':'')+'"><div class="ph">'+(i.Photo?'<img src="'+esc(i.Photo)+'">':'📦')+'</div><b>'+esc(i.Name)+'</b><small>Stock: '+stockTxt(i)+'</small>'+
     '<div class="row" style="gap:6px;margin-top:6px"><input class="pr" style="margin:0;padding:8px;font-weight:800" inputmode="decimal" value="'+pr+'" oninput="S.pp[\''+id+'\']=parseFloat(this.value)||0;pTot()"><small style="flex:none">SAR</small></div>'+
     '<small style="color:var(--green);display:block">'+(lb.d?'Last: '+money(lb.p)+' · '+esc(lb.d)+(lb.s?' · '+esc(lb.s):''):'No purchase yet')+'</small>'+
-    '<div class="q"><button onclick="pAdd(\''+id+'\',-1)">−</button><input value="'+qt+'" inputmode="decimal" onchange="S.pq[\''+id+'\']=parseFloat(this.value)||0;drawPur()"><button onclick="pAdd(\''+id+'\',1)">+</button></div></div>'}).join('');pTot()}
+    '<div class="q"><button onclick="pAdd(\''+id+'\',-1)">−</button><input value="'+(qt||'')+'" placeholder="0" inputmode="decimal" onfocus="this.select()" oninput="S.pq[\''+id+'\']=parseFloat(this.value)||0;this.closest(\'.it\').classList.toggle(\'on\',S.pq[\''+id+'\']>0);pTot()"><button onclick="pAdd(\''+id+'\',1)">+</button></div></div>'}).join('');pTot()}
 function pAdd(id,n){S.pq[id]=Math.max(0,(S.pq[id]||0)+n);drawPur()}
 function pLines(){var sid=$('ps').value;return Object.keys(S.pq).filter(function(id){return S.pq[id]>0}).map(function(id){var p=S.pp[id]!=null?S.pp[id]:lastBuy(sid,id).p,q=S.pq[id];return {id:id,name:item(id).Name,qty:q,price:p,total:Math.round(q*p*100)/100}})}
 function pTot(){if($('pt'))$('pt').textContent=money(pLines().reduce(function(s,l){return s+l.total},0))}
