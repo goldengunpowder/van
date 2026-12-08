@@ -79,6 +79,9 @@ th{color:#6b7685;font-size:12px}td.r,th.r{text-align:right}
 .ctiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 14px}
 .ctiles button{background:#fff;border:1px solid #e3e7ee;border-radius:18px;padding:22px 4px;font-size:15px;font-weight:700;color:#1b2430;box-shadow:0 2px 6px rgba(0,0,0,.05)}
 .ctiles i{font-size:32px}
+.bl{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f4}.bl:last-child{border:0}.bl input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--navy)}.bl .m{flex:1}.bl .m b{display:block}.bl .m small{color:#6b7685}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #edf0f4}.tx:last-child{border:0}.tx .m b{display:block;color:#1b2430}.tx .m small{color:#6b7685}.tx .r{text-align:right}.tx .r b{display:block;color:#1b2430;margin-bottom:4px}.tx .r small{display:block}
+.due{display:inline-block;border:1.5px solid var(--red);color:var(--red);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}.paid{display:inline-block;border:1.5px solid var(--green);color:var(--green);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}
 </style>
 </head><body>
 <div id="sync" class="sync" onclick="trySync()"></div>
@@ -111,8 +114,9 @@ window.addEventListener('online',trySync);setInterval(trySync,30000);
 // apply a record on the phone right away so balances look right offline
 function applyLocal(it){var D=S.data;if(!D)return;var d=it.data;
   if(it.type==='bill'){var c=cust(d.custId);if(c)c.Balance=d.newBalance;D.lastPrices=D.lastPrices||{};var lp=D.lastPrices[d.custId]=D.lastPrices[d.custId]||{};d.items.forEach(function(l){lp[l.id]=l.price});if(d.date===today()){D.stats.sales+=d.total;D.stats.collected+=d.paid}}
-  if(it.type==='payment'){var c2=cust(d.custId);if(c2)c2.Balance=Math.round((c2.Balance-d.amount)*100)/100;if(d.date===today())D.stats.collected+=d.amount}
+  if(it.type==='payment'){var c2=cust(d.custId);if(c2)c2.Balance=Math.round((c2.Balance-d.amount-(+d.discount||0))*100)/100;if(d.date===today())D.stats.collected+=d.amount}
   if(it.type==='item'){if(d.ItemID){var x=item(d.ItemID);if(x){Object.assign(x,d);if(d.Active==='NO')D.items=D.items.filter(function(y){return y!==x})}}else{d.ItemID=it.id;D.items.push(d)}}
+  if(it.type==='bill'&&d.total>d.paid){D.recentBills=D.recentBills||{};(D.recentBills[d.custId]=D.recentBills[d.custId]||[]).unshift(['New bill',d.date,Math.round((d.total-d.paid)*100)/100])}
   if(it.type==='bill'){d.items.forEach(function(l){var x=item(l.id);if(x)x.Stock=(+x.Stock||0)-l.qty})}
   if(it.type==='purchase'){d.items.forEach(function(l){var x=item(l.id);if(x)x.Stock=(+x.Stock||0)+l.qty})}
   if(it.type==='customer'){if(d.CustID){var c3=cust(d.CustID);if(c3)Object.assign(c3,d)}else{d.CustID=it.id;d.Balance=0;D.customers.push(d)}}
@@ -174,7 +178,10 @@ PAGES.cust=function(id){var c=cust(id);if(!c)return head('Not found');var cid="'
   '<div class="wrap"><div id="more" class="card hide"><button class="btn line" style="width:100%;margin-bottom:8px" onclick="fixLoc('+cid+',this)">📍 Fix location (I\'m here)</button>'+(c.Phone?'<div class="row"><button class="btn line" onclick="open_(\'tel:'+esc(c.Phone)+'\')">📞 Call</button><button class="btn green" onclick="open_(\'https://wa.me/'+phone966(c.Phone)+'\')">WhatsApp</button></div>':'')+'</div>'+(c.Note?'<div class="card">📝 '+esc(c.Note)+'</div>':'')+
   '<div class="ctiles"><button onclick="newBill('+cid+')"><i>🧾</i>New Sale</button><button onclick="go(\'collect\','+cid+')"><i>💵</i>Payment In</button><button onclick="$(\'hc\').scrollIntoView({behavior:\'smooth\'})"><i>📄</i>Transactions</button></div>'+
   '<div class="card" id="hc"><b>Transactions</b><div id="hist" class="muted">Loading…</div></div></div>'};
-PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){$('hist').innerHTML=h.length?'<table><tr><th>Date</th><th></th><th class="r">Bill</th><th class="r">Paid</th></tr>'+h.map(function(x){return '<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+'</td><td class="r">'+(x.a?money(x.a):'')+'</td><td class="r" style="color:var(--green)">'+(x.p?money(x.p):'')+'</td></tr>'}).join('')+'</table>':'No history'}).catch(function(){$('hist').textContent='Needs network'})};
+PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){var c=cust(id),left=Math.round((c?c.Balance:0)*100)/100;
+  h.forEach(function(x){if(x.a>0){var due=Math.max(0,Math.min(left,x.a-x.p));x.due=Math.round(due*100)/100;left-=due}});
+  $('hist').innerHTML=h.length?h.map(function(x){var st=x.a>0?(x.due>0.004?'<span class="due">SAR '+money(x.due)+' Due</span>':'<span class="paid">Paid</span>'):(x.a<0?'<span class="paid">Return</span>':'<span class="paid">Received</span>');
+    return '<div class="tx"><div class="m"><b>'+esc(x.t.replace('SalesOn ',''))+'</b><small>'+esc(x.d)+'</small></div><div class="r"><b>SAR '+money(x.a>0?x.a:(x.a<0?-x.a:x.p))+'</b>'+st+(x.a>0&&x.p?'<small class="muted">paid on bill '+money(x.p)+'</small>':'')+'</div></div>'}).join(''):'No history'}).catch(function(){$('hist').textContent='Needs network'})};
 
 PAGES.editcust=function(id){var c=id?cust(id):{Name:'',Route:S.route==='ALL'?'':S.route,Phone:'',Note:'',Lat:'',Lng:'',Seq:''};
   return head(id?'Edit shop':'Add shop')+'<div class="wrap"><div class="card"><label>Shop name</label><input id="cN" value="'+esc(c.Name)+'"><label>Route / area</label><input id="cR" list="rl" value="'+esc(c.Route)+'"><datalist id="rl">'+routes().map(function(r){return '<option>'+esc(r)+'</option>'}).join('')+'</datalist><label>Phone</label><input id="cP" inputmode="tel" value="'+esc(c.Phone)+'"><label>Note (e.g. back door, closed Friday till 4pm)</label><input id="cT" value="'+esc(c.Note)+'"><label>Route order no.</label><input id="cS" inputmode="numeric" value="'+esc(c.Seq)+'">'+
@@ -238,7 +245,7 @@ PAGES.done=function(a){var d=a.d;var c=cust(d.custId)||{};
   '<button class="big" style="background:#25D366;color:#fff" onclick="sendWA()">SEND ON WHATSAPP</button><button class="big" style="background:var(--navy);color:#fff" onclick="S.hist=[];go(\'home\')">HOME</button><button class="btn line" style="width:100%" onclick="newBill()">+ Next bill</button></div>'};
 function receiptHtml(a){var d=a.d;var h='<b style="font-size:18px">'+esc(S.data.biz)+'</b><div class="muted">'+d.date+' · '+esc(S.data.user.name)+'</div><h3 style="margin:8px 0">'+esc(d.custName)+'</h3>';
   if(a.kind==='bill')h+='<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+d.items.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'<tr><td colspan="3"><b>BILL TOTAL</b></td><td class="r"><b>'+money(d.total)+'</b></td></tr><tr><td colspan="3">Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td colspan="3">− Paid now</td><td class="r">'+money(d.paid)+'</td></tr></table>';
-  else h+='<table><tr><td>Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td>− Received</td><td class="r">'+money(d.amount)+'</td></tr></table>';
+  else h+=(d.bills&&d.bills.length?'<div class="muted">For bills: '+esc(d.bills.join(', '))+'</div>':'')+'<table><tr><td>Old balance</td><td class="r">'+money(d.oldBalance)+'</td></tr><tr><td>− Received'+(d.mode&&d.mode!=='Cash'?' ('+esc(d.mode)+')':'')+'</td><td class="r">'+money(d.amount)+'</td></tr>'+(d.discount?'<tr><td>− Discount</td><td class="r">'+money(d.discount)+'</td></tr>':'')+'</table>';
   return h+'<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span>'+money(d.newBalance)+' SAR</span></div>'}
 function sendWA(){var a=S.arg,d=a.d;var c=cust(d.custId)||{};var t=S.data.biz+'\n'+d.date+'\n'+d.custName+'\n';
   if(a.kind==='bill'){t+='--------------------\n'+d.items.map(function(l){return l.name+'\n  '+l.qty+' x '+money(l.price)+' = '+money(l.total)}).join('\n')+'\n--------------------\nBill total: '+money(d.total)+'\nOld balance: '+money(d.oldBalance)+'\nPaid now: '+money(d.paid)}
@@ -247,10 +254,27 @@ function sendWA(){var a=S.arg,d=a.d;var c=cust(d.custId)||{};var t=S.data.biz+'\
   var p=phone966(c.Phone);open_('https://wa.me/'+(p||'')+'?text='+encodeURIComponent(t))}
 
 // ---------- collect money ----------
-PAGES.collect=function(id){if(!id)return head('Collect money','Choose customer')+'<div class="wrap"><input id="q" placeholder="🔍 search shop" oninput="drawCusts(1)"><div class="card" id="cl"></div></div>';
-  var c=cust(id);return head('Collect · '+c.Name,'Balance: '+money(c.Balance)+' SAR')+'<div class="wrap"><div class="card"><label>Amount received</label><input id="amt" inputmode="decimal" style="font-size:26px;font-weight:800" value="'+(c.Balance>0?c.Balance:'')+'"><label>Note</label><input id="nt"><button class="big" onclick="savePay(\''+id+'\')">✅ SAVE</button></div></div>'};
+PAGES.collect=function(id){if(!id)return head('Payment In','Choose customer')+'<div class="wrap"><input id="q" placeholder="🔍 search shop" oninput="drawCusts(1)"><div class="card" id="cl"></div></div>';
+  var c=cust(id);S.ob=openBills(c);S.pmode='Cash';
+  return head('Payment In · '+c.Name,'Dues: '+money(c.Balance)+' SAR')+'<div class="wrap">'+
+  (S.ob.length?'<div class="card"><div class="row" style="margin-bottom:4px"><b>Unpaid bills ('+S.ob.length+')</b><button class="btn line" style="flex:none;padding:6px 10px;font-size:13px" onclick="pbAll()">Select all</button></div>'+
+  S.ob.map(function(x,i){return '<label class="bl"><input type="checkbox" id="pb'+i+'" onchange="pbTick()"><span class="m"><b>'+esc(x.no)+'</b><small>'+(x.d?esc(x.d)+' · ':'')+(x.part?'bill '+money(x.a)+' · part paid':'bill '+money(x.a))+'</small></span><span class="amt r">'+money(x.due)+'</span></label>'}).join('')+'</div>':'')+
+  '<div class="card"><label>Amount received (cash)</label><input id="amt" inputmode="decimal" style="font-size:26px;font-weight:800" oninput="pbCalc()" placeholder="0">'+
+  '<label>Payment type</label><div class="chips" id="pm">'+['Cash','Online / Bank','Cheque'].map(function(m,i){return '<button class="chip'+(i?'':' on')+'" onclick="S.pmode=\''+m+'\';[].forEach.call($(\'pm\').children,function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')">'+m+'</button>'}).join('')+'</div><label>Discount</label><input id="disc" inputmode="decimal" oninput="pbCalc()" placeholder="0"><label>Note</label><input id="nt">'+
+  '<table><tr><td>Dues</td><td class="r">'+money(c.Balance)+'</td></tr><tr><td>− Received</td><td class="r" id="pr">0</td></tr><tr><td>− Discount</td><td class="r" id="pd">0</td></tr></table>'+
+  '<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span id="pnb">'+money(c.Balance)+' SAR</span></div>'+
+  '<button class="big" style="margin-top:12px" onclick="savePay(\''+id+'\')">✅ SAVE PAYMENT</button></div></div>'};
 PAGES.collect_after=function(id){if(!id){drawCusts(1);locate()}};
-function savePay(id){var c=cust(id);var a=parseFloat($('amt').value)||0;if(a<=0)return toast('Enter amount');var d={date:today(),custId:id,custName:c.Name,amount:a,note:$('nt').value,oldBalance:c.Balance,newBalance:Math.round((c.Balance-a)*100)/100};
+// bill-wise dues: the balance sits on the newest bills (older ones were paid first)
+function openBills(c){var l=((S.data.recentBills||{})[c.CustID]||[]),left=Math.round(c.Balance*100)/100,out=[];
+  for(var i=0;i<l.length&&left>0.004;i++){var due=Math.min(left,l[i][2]);out.push({no:l[i][0],d:l[i][1],a:l[i][2],due:Math.round(due*100)/100,part:due<l[i][2]});left-=due}
+  if(left>0.004)out.push({no:'Old balance',d:'',a:Math.round(left*100)/100,due:Math.round(left*100)/100});return out.reverse()}
+function pbTicked(){return S.ob.filter(function(x,i){return $('pb'+i)&&$('pb'+i).checked})}
+function pbTick(){var t=pbTicked().reduce(function(s,x){return s+x.due},0);var dc=parseFloat($('disc').value)||0;$('amt').value=t?Math.round((t-dc)*100)/100:'';pbCalc()}
+function pbAll(){var on=!S.ob.every(function(x,i){return $('pb'+i).checked});S.ob.forEach(function(x,i){$('pb'+i).checked=on});pbTick()}
+function pbCalc(){var c=cust(S.arg);var a=parseFloat($('amt').value)||0,dc=parseFloat($('disc').value)||0;$('pr').textContent=money(a);$('pd').textContent=money(dc);$('pnb').textContent=money(c.Balance-a-dc)+' SAR'}
+function savePay(id){var c=cust(id);var a=parseFloat($('amt').value)||0,dc=parseFloat($('disc').value)||0;if(a<=0&&dc<=0)return toast('Enter amount');
+  var d={date:today(),custId:id,custName:c.Name,amount:a,discount:dc,mode:S.pmode||'Cash',bills:pbTicked().map(function(x){return x.no}),note:$('nt').value,oldBalance:c.Balance,newBalance:Math.round((c.Balance-a-dc)*100)/100};
   var it=enqueue('payment',d);S.hist=[['home']];S.page='done';S.arg={kind:'pay',d:d,id:it.id};render()}
 
 // ---------- expense ----------
