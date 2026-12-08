@@ -82,6 +82,8 @@ th{color:#6b7685;font-size:12px}td.r,th.r{text-align:right}
 .bl{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f4}.bl:last-child{border:0}.bl input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--navy)}.bl .m{flex:1}.bl .m b{display:block}.bl .m small{color:#6b7685}
 .tx{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #edf0f4}.tx:last-child{border:0}.tx .m b{display:block;color:#1b2430}.tx .m small{color:#6b7685}.tx .r{text-align:right}.tx .r b{display:block;color:#1b2430;margin-bottom:4px}.tx .r small{display:block}
 .due{display:inline-block;border:1.5px solid var(--red);color:var(--red);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}.paid{display:inline-block;border:1.5px solid var(--green);color:var(--green);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}
+.vw{flex:none;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;padding:6px 8px;font-weight:700;font-size:12px}
+.tx[onclick]{cursor:pointer}
 </style>
 </head><body>
 <div id="sync" class="sync" onclick="trySync()"></div>
@@ -181,7 +183,8 @@ PAGES.cust=function(id){var c=cust(id);if(!c)return head('Not found');var cid="'
 PAGES.cust_after=function(id){run('customerHistory',S.pin,id).then(function(h){var c=cust(id),left=Math.round((c?c.Balance:0)*100)/100;
   h.forEach(function(x){if(x.a>0){var due=Math.max(0,Math.min(left,x.a-x.p));x.due=Math.round(due*100)/100;left-=due}});
   $('hist').innerHTML=h.length?h.map(function(x){var st=x.a>0?(x.due>0.004?'<span class="due">SAR '+money(x.due)+' Due</span>':'<span class="paid">Paid</span>'):(x.a<0?'<span class="paid">Return</span>':'<span class="paid">Received</span>');
-    return '<div class="tx"><div class="m"><b>'+esc(x.t.replace('SalesOn ',''))+'</b><small>'+esc(x.d)+'</small></div><div class="r"><b>SAR '+money(x.a>0?x.a:(x.a<0?-x.a:x.p))+'</b>'+st+(x.a>0&&x.p?'<small class="muted">paid on bill '+money(x.p)+'</small>':'')+'</div></div>'}).join(''):'No history'}).catch(function(){$('hist').textContent='Needs network'})};
+    var bno=x.a>0?x.t.replace(/^(SalesOn|Bill)\s+/,'').split(' ')[0]:'';
+    return '<div class="tx"'+(bno?' onclick="go(\'billview\',{no:\''+esc(bno)+'\',due:'+(x.due||0)+',cid:\''+id+'\'})"':'')+'><div class="m"><b>'+esc(x.t.replace('SalesOn ',''))+'</b><small>'+esc(x.d)+'</small>'+(bno?'<small style="color:var(--blue);font-weight:700">View bill ›</small>':'')+'</div><div class="r"><b>SAR '+money(x.a>0?x.a:(x.a<0?-x.a:x.p))+'</b>'+st+(x.a>0&&x.p?'<small class="muted">paid on bill '+money(x.p)+'</small>':'')+'</div></div>'}).join(''):'No history'}).catch(function(){$('hist').textContent='Needs network'})};
 
 PAGES.editcust=function(id){var c=id?cust(id):{Name:'',Route:S.route==='ALL'?'':S.route,Phone:'',Note:'',Lat:'',Lng:'',Seq:''};
   return head(id?'Edit shop':'Add shop')+'<div class="wrap"><div class="card"><label>Shop name</label><input id="cN" value="'+esc(c.Name)+'"><label>Route / area</label><input id="cR" list="rl" value="'+esc(c.Route)+'"><datalist id="rl">'+routes().map(function(r){return '<option>'+esc(r)+'</option>'}).join('')+'</datalist><label>Phone</label><input id="cP" inputmode="tel" value="'+esc(c.Phone)+'"><label>Note (e.g. back door, closed Friday till 4pm)</label><input id="cT" value="'+esc(c.Note)+'"><label>Route order no.</label><input id="cS" inputmode="numeric" value="'+esc(c.Seq)+'">'+
@@ -258,13 +261,26 @@ PAGES.collect=function(id){if(!id)return head('Payment In','Choose customer')+'<
   var c=cust(id);S.ob=openBills(c);S.pmode='Cash';
   return head('Payment In · '+c.Name,'Dues: '+money(c.Balance)+' SAR')+'<div class="wrap">'+
   (S.ob.length?'<div class="card"><div class="row" style="margin-bottom:4px"><b>Unpaid bills ('+S.ob.length+')</b><button class="btn line" style="flex:none;padding:6px 10px;font-size:13px" onclick="pbAll()">Select all</button></div>'+
-  S.ob.map(function(x,i){return '<label class="bl"><input type="checkbox" id="pb'+i+'" onchange="pbTick()"><span class="m"><b>'+esc(x.no)+'</b><small>'+(x.d?esc(x.d)+' · ':'')+(x.part?'bill '+money(x.a)+' · part paid':'bill '+money(x.a))+'</small></span><span class="amt r">'+money(x.due)+'</span></label>'}).join('')+'</div>':'')+
+  S.ob.map(function(x,i){return '<label class="bl"><input type="checkbox" id="pb'+i+'" onchange="pbTick()"><span class="m"><b>'+esc(x.no)+'</b><small>'+(x.d?esc(x.d)+' · ':'')+(x.part?'bill '+money(x.a)+' · part paid':'bill '+money(x.a))+'</small></span><span class="amt r">'+money(x.due)+'</span>'+(x.no!=='Old balance'&&x.no!=='New bill'?'<button class="vw" onclick="event.preventDefault();event.stopPropagation();go(\'billview\',{no:\''+esc(x.no)+'\',due:'+x.due+',cid:\''+c.CustID+'\'})">View ›</button>':'')+'</label>'}).join('')+'</div>':'')+
   '<div class="card"><label>Amount received (cash)</label><input id="amt" inputmode="decimal" style="font-size:26px;font-weight:800" oninput="pbCalc()" placeholder="0">'+
   '<label>Payment type</label><div class="chips" id="pm">'+['Cash','Online / Bank','Cheque'].map(function(m,i){return '<button class="chip'+(i?'':' on')+'" onclick="S.pmode=\''+m+'\';[].forEach.call($(\'pm\').children,function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')">'+m+'</button>'}).join('')+'</div><label>Discount</label><input id="disc" inputmode="decimal" oninput="pbCalc()" placeholder="0"><label>Note</label><input id="nt">'+
   '<table><tr><td>Dues</td><td class="r">'+money(c.Balance)+'</td></tr><tr><td>− Received</td><td class="r" id="pr">0</td></tr><tr><td>− Discount</td><td class="r" id="pd">0</td></tr></table>'+
   '<div class="nb" style="margin-top:8px"><span>NEW BALANCE</span><span id="pnb">'+money(c.Balance)+' SAR</span></div>'+
   '<button class="big" style="margin-top:12px" onclick="savePay(\''+id+'\')">✅ SAVE PAYMENT</button></div></div>'};
 PAGES.collect_after=function(id){if(!id){drawCusts(1);locate()}};
+// ---------- one bill in full ----------
+PAGES.billview=function(a){return head('Bill '+a.no,(cust(a.cid)||{}).Name||'')+'<div class="wrap"><div class="card" id="bvc"><div class="muted">Loading bill…</div></div></div>'};
+PAGES.billview_after=function(a){run('billDetail',S.pin,a.no).then(function(b){if(!b){$('bvc').innerHTML='<p class="muted">Bill details not found (bills before 2025 have only the total).</p>';return}S.bv=b;
+  var due=+a.due||0,paid=Math.max(0,Math.round((b.total-due)*100)/100);
+  $('bvc').innerHTML='<b style="font-size:18px">'+esc(b.cust)+'</b><div class="muted">'+esc(b.date)+' · '+esc(b.no)+(b.by?' · '+esc(b.by):'')+'</div>'+
+  (b.items.length?'<table style="margin-top:10px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>'+b.items.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="r">'+l.qty+' '+esc(l.unit||'')+'</td><td class="r">'+money(l.price)+'</td><td class="r">'+money(l.total)+'</td></tr>'}).join('')+'</table>':'<p class="muted">Item list not available for this old bill (SalesOn gave items only from 2025).</p>')+
+  '<table style="margin-top:6px"><tr><td><b>BILL TOTAL</b></td><td class="r"><b>SAR '+money(b.total)+'</b></td></tr>'+(b.paid?'<tr><td>Paid on the spot</td><td class="r">'+money(b.paid)+'</td></tr>':'')+'<tr><td>Paid so far</td><td class="r" style="color:var(--green)">'+money(paid)+'</td></tr></table>'+
+  '<div class="nb" style="margin-top:8px;'+(due>0?'background:#fde8e6;color:var(--red)':'background:#e6f4ea;color:var(--green)')+'"><span>'+(due>0?'DUE':'FULLY PAID ✅')+'</span><span>'+(due>0?'SAR '+money(due):'')+'</span></div>'+
+  (due>0?'<button class="big" style="margin-top:12px" onclick="go(\'collect\',\''+a.cid+'\')">💵 Payment In</button>':'')+
+  '<button class="btn green" style="width:100%;margin-top:10px" onclick="shareBill('+due+',\''+a.cid+'\')">Send this bill on WhatsApp</button>'}).catch(function(){$('bvc').innerHTML='<p class="muted">Needs network</p>'})};
+function shareBill(due,cid){var b=S.bv,c=cust(cid)||{};var t='*'+S.data.biz+'*\n'+b.no+' · '+b.date+'\n'+b.cust+'\n\n'+b.items.map(function(l){return l.name+'  '+l.qty+' x '+money(l.price)+' = '+money(l.total)}).join('\n')+'\n\n*Total: SAR '+money(b.total)+'*'+(due>0?'\nDue: SAR '+money(due):'\nPaid ✅');
+  open_('https://wa.me/'+(c.Phone?phone966(c.Phone):'')+'?text='+encodeURIComponent(t))}
+
 // bill-wise dues: the balance sits on the newest bills (older ones were paid first)
 function openBills(c){var l=((S.data.recentBills||{})[c.CustID]||[]),left=Math.round(c.Balance*100)/100,out=[];
   for(var i=0;i<l.length&&left>0.004;i++){var due=Math.min(left,l[i][2]);out.push({no:l[i][0],d:l[i][1],a:l[i][2],due:Math.round(due*100)/100,part:due<l[i][2]});left-=due}
