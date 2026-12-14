@@ -144,8 +144,8 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='21';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpd()});setTimeout(checkUpd,3000);setInterval(trySync,30000);
+var APPV='22';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){checkUpd();if(S.pin&&S.data&&!queue().length)refresh(true)}});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
 function applyLocal(it){var D=S.data;if(!D)return;var d=it.data;
