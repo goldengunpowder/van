@@ -150,7 +150,7 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='24';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+var APPV='25';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkUpd();if(S.pin&&S.data&&!queue().length)refresh(true)}});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
@@ -187,7 +187,7 @@ function start(){S.pin=LS.get('pin',null);S.data=LS.get('data',null);
   refresh();showSync();trySync()}
 function refresh(quiet){run('bootstrap',S.pin).then(function(d){
   // keep local-only (not yet synced) changes on top
-  S.data=d;queue().forEach(applyLocal);LS.set('data',S.data);if(!quiet||S.page==='home')render()})
+  S.data=d;applyHidden(S.data);queue().forEach(applyLocal);LS.set('data',S.data);if(!quiet||S.page==='home')render()})
   .catch(function(e){if(String(e).indexOf('Wrong PIN')>=0){LS.set('pin',null);loginPage()}else if(!S.data){$('app').innerHTML='<div class="wrap card">No network. Open again when online.</div>'}})}
 function loginPage(){$('app').innerHTML='<div class="top"><h1>GOLDEN GUNPOWDER</h1><div class="sub">Van sales</div></div><div class="wrap"><div class="card"><label>Enter your PIN</label><input id="pin" class="pin" type="password" inputmode="numeric" maxlength="6"><button class="big" onclick="doLogin()">LOGIN</button></div></div>';$('pin').focus()}
 function doLogin(){var p=$('pin').value;run('login',p).then(function(){LS.set('pin',p);S.pin=p;start()}).catch(function(){toast('Wrong PIN')})}
@@ -199,6 +199,10 @@ function head(title,sub){return '<div class="top"><button class="back" onclick="
 function render(){var f=PAGES[S.page]||PAGES.home;$('app').innerHTML=f(S.arg);if(PAGES[S.page+'_after'])PAGES[S.page+'_after'](S.arg)}
 
 function routeSel(){var cnt={};S.data.customers.forEach(function(c){var r=c.Route||'No route';cnt[r]=(cnt[r]||0)+1});return '<label>Route</label><select style="font-size:18px;font-weight:800;padding:14px;border:2px solid var(--navy)" onchange="S.route=this.value;LS.set(\'route\',S.route);render()"><option value="ALL"'+(S.route==='ALL'?' selected':'')+'>ALL routes ('+S.data.customers.length+' shops)</option>'+routes().map(function(r){return '<option value="'+esc(r)+'"'+(r===S.route?' selected':'')+'>'+esc(r)+' ('+cnt[r]+')</option>'}).join('')+'</select>'}
+function applyHidden(d){if(!d||!d.customers)return;var h=d.hiddenRoutes||[],all=d.customers.concat(d.hiddenCusts||[]);d.hiddenCusts=all.filter(function(c){return h.indexOf(c.Route||'No route')>=0});d.customers=all.filter(function(c){return h.indexOf(c.Route||'No route')<0})}
+function toggleRoute(r,hide){if(hide&&!confirm('Stop route "'+r+'" for now?\nIts shops will be hidden until you start it again.'))return;toast('Saving…');run('setRouteHidden',S.pin,r,hide).then(function(l){S.data.hiddenRoutes=l;applyHidden(S.data);LS.set('data',S.data);if(hide){S.route='ALL';LS.set('route','ALL')}toast(hide?'Route stopped':'Route started again');render()}).catch(function(){toast('Needs network — try again')})}
+function stoppedRoutesHtml(){var h=S.data.hiddenRoutes||[];if(!h.length)return '';var cnt={};(S.data.hiddenCusts||[]).forEach(function(c){var k=c.Route||'No route';cnt[k]=(cnt[k]||0)+1});
+  return '<h3 style="margin:16px 2px 6px">🚫 Stopped routes ('+h.length+')</h3><div class="card">'+h.map(function(r){return '<div class="li"><div class="m"><b style="color:#6b7685">'+esc(r)+'</b><small>'+(cnt[r]||0)+' shops hidden</small></div>'+(isAdmin()?'<button class="btn gold" style="flex:none;padding:8px 12px;font-size:13px" onclick="toggleRoute(\''+esc(r).replace(/'/g,"\\'")+'\',false)">✅ Start again</button>':'')+'</div>'}).join('')+'</div>'}
 function routes(){var r={};S.data.customers.forEach(function(c){r[c.Route||'No route']=1});return Object.keys(r).sort()}
 function custsInRoute(){return S.data.customers.filter(function(c){return S.route==='ALL'||(c.Route||'No route')===S.route}).sort(function(a,b){return (+a.Seq||9999)-(+b.Seq||9999)||String(a.Name).localeCompare(b.Name)})}
 function phone966(p){p=String(p||'').replace(/\D/g,'');if(p.indexOf('05')===0)p='966'+p.slice(1);else if(p.indexOf('5')===0&&p.length===9)p='966'+p;return p}
@@ -261,7 +265,7 @@ function saveCust(id){var d={Name:$('cN').value.trim(),Route:$('cR').value.trim(
 PAGES.route=function(){var list=custsInRoute();var withLoc=list.filter(hasLoc);
   return head('Route · '+S.route,list.length+' shops · '+withLoc.length+' with location')+'<div class="wrap">'+routeSel()+
   (S.route==='ALL'?'<p class="muted">Pick a route above to open it in Google Maps.</p>':'<button class="big" onclick="fullRoute()">🗺️ OPEN FULL ROUTE IN GOOGLE MAPS</button>')+
-  '<div class="card">'+list.map(function(c,i){return '<div class="li"><div class="n">'+(c.Seq||i+1)+'</div><div class="m" onclick="go(\'cust\',\''+c.CustID+'\')"><b>'+esc(c.Name)+'</b><small>'+esc(c.Note||c.Phone||'')+'</small></div>'+(hasLoc(c)?'<button class="go" onclick="open_(mapsUrl(cust(\''+c.CustID+'\')))">GO ➤</button>':'<button class="set" onclick="go(\'editcust\',\''+c.CustID+'\')">SET 📍</button>')+'</div>'}).join('')+'</div></div>'};
+  '<div class="card">'+list.map(function(c,i){return '<div class="li"><div class="n">'+(c.Seq||i+1)+'</div><div class="m" onclick="go(\'cust\',\''+c.CustID+'\')"><b>'+esc(c.Name)+'</b><small>'+esc(c.Note||c.Phone||'')+'</small></div>'+(hasLoc(c)?'<button class="go" onclick="open_(mapsUrl(cust(\''+c.CustID+'\')))">GO ➤</button>':'<button class="set" onclick="go(\'editcust\',\''+c.CustID+'\')">SET 📍</button>')+'</div>'}).join('')+'</div>'+(S.route!=='ALL'&&isAdmin()?'<button class="btn red" style="width:100%;margin-top:14px" onclick="toggleRoute(S.route,true)">🚫 Stop this route for now</button>':'')+stoppedRoutesHtml()+'</div>'};
 function fullRoute(){var pts=custsInRoute().filter(hasLoc).map(function(c){return c.Lat+','+c.Lng});if(!pts.length)return toast('No locations in this route');
   var parts=[];for(var i=0;i<pts.length;i+=10)parts.push(pts.slice(i,i+10));
   var open1=function(p){var dest=p[p.length-1];var wp=p.slice(0,-1).join('|');open_('https://www.google.com/maps/dir/?api=1&destination='+dest+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving')};
