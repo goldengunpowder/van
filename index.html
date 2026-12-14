@@ -144,7 +144,7 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='16';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+var APPV='17';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpd()});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
@@ -206,7 +206,7 @@ var PAGES={};
 PAGES.home=function(){var D=S.data,st=D.stats;
   var opts=['ALL'].concat(routes()).map(function(r){return '<option'+(r===S.route?' selected':'')+'>'+esc(r)+'</option>'}).join('');
   return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><button onclick="go(\'stock\')" style="float:right;background:#D4A72C;color:#0B2545;border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px">📦 Stock</button><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+(multiVan()?' · 🚚 '+esc(myVan()):'')+' <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
-  '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div onclick="go(\'collect\')"><small>TO COLLECT</small><b style="color:var(--red)">'+money(st.toCollect)+'</b></div><div onclick="go(\'suppay\')"><small>TO PAY</small><b style="color:#B9770E">'+money(Math.round((S.data.suppliers||[]).reduce(function(s,x){return s+(+x.Balance<0?-x.Balance:0)},0)))+'</b></div></div>'+
+  '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div onclick="balTap(\'collect\')"><small>TO COLLECT</small><b style="color:var(--red)">'+(S.showBal?money(st.toCollect):'👁 ••••')+'</b></div><div onclick="balTap(\'suppay\')"><small>TO PAY</small><b style="color:#B9770E">'+(S.showBal?money(Math.round((S.data.suppliers||[]).reduce(function(s,x){return s+(+x.Balance<0?-x.Balance:0)},0))):'👁 ••••')+'</b></div></div>'+
   '<div class="wrap"><div class="card" onclick="go(\'cash\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-bottom:12px"><div><small class="muted">💵 CASH WITH ME</small><br><b style="font-size:22px">SAR '+money(myCash())+'</b></div><div style="text-align:right">'+Object.keys(D.cash||{}).filter(function(k){return k!==D.user.name&&k!=='Bank'}).map(function(k){return '<small class="muted">'+esc(k)+': <b>'+money(D.cash[k])+'</b></small>'}).join('<br>')+'<br><small style="color:var(--blue);font-weight:800">Give cash ›</small></div></div><button class="big" onclick="newBill()">🧾 NEW BILL</button><div class="tiles">'+
   [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['📦','Stock','stock'],['📝','Orders'+((S.data.orders||[]).length?' ('+S.data.orders.length+')':''),'orders'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay']].concat(isAdmin()?[['👥','Users','users']]:[]).concat([['📊','Report','report']])
   .map(function(t){return '<button class="tile" onclick="go(\''+t[2]+'\')"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>'+
@@ -528,6 +528,7 @@ function saveAdj(){var L=adjLines();if(!L.length)return toast('No changes');enqu
 // ---------- cash in hand ----------
 function isCash(m){return !m||String(m).toLowerCase()==='cash'}
 function cadd(u,a){if(!u)return;var c=S.data.cash=S.data.cash||{};c[u]=Math.round(((+c[u]||0)+a)*100)/100}
+function balTap(p){if(!S.showBal){S.showBal=true;render();clearTimeout(S.balT);S.balT=setTimeout(function(){S.showBal=false;if(S.page==='home')render()},20000);return}go(p)}
 function myCash(){return +((S.data.cash||{})[S.data.user.name])||0}
 PAGES.cash=function(){var c=S.data.cash||{},me=S.data.user.name,ppl=Object.keys(c).filter(function(k){return k!=='Bank'});
   var h=head('Cash in hand','Who is holding how much')+'<div class="wrap">'+
