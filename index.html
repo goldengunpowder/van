@@ -150,11 +150,14 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='25';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+var APPV='26';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkUpd();if(S.pin&&S.data&&!queue().length)refresh(true)}});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
 function applyLocal(it){var D=S.data;if(!D)return;var d=it.data;
+  if(it.type==='kuri'){D.kuris=(D.kuris||[]).filter(function(k){return String(k.KuriID)!==String(d.id)});D.kuris.push({KuriID:d.id,Name:d.name,Amount:d.amount,Turns:d.turns,StartIdx:d.startIdx,OurTurn:d.ourTurn,Active:'YES'})}
+  if(it.type==='kurilog'){D.kuriLog=D.kuriLog||[];var lg=function(t,a){D.kuriLog.push({Date:d.date,KuriID:d.kuriId||'',KuriName:d.kuriName||'',Type:t,Amount:a,Turn:d.turn||'',Note:d.note||'',User:D.user.name,ClientId:it.id})};
+    if(d.kind==='Pay'||(d.kind==='Receive'&&d.pay>0))lg('Pay',d.pay);if(d.kind==='Receive')lg('Receive',d.amount);if(d.kind==='In'||d.kind==='Out'||d.kind==='Opening')lg(d.kind,d.amount);if(d.kind==='PaidOld')lg('Pay',d.amount)}
   if(it.type==='bill'){var c=cust(d.custId);if(c)c.Balance=d.newBalance;if(!d.editOf){D.recentBills=D.recentBills||{};var rb=D.recentBills[d.custId]=(D.recentBills[d.custId]||[]).slice();if(!rb.some(function(x){return x[3]===it.id}))rb.unshift([(LS.get('nos',{})[it.id])||'New bill',d.date,d.total,it.id])}D.lastPrices=D.lastPrices||{};var lp=D.lastPrices[d.custId]=D.lastPrices[d.custId]||{};d.items.forEach(function(l){lp[l.id]=l.price});if(d.date===today()){D.stats.sales+=d.total;D.stats.collected+=d.paid}}
   if(it.type==='payment'){var c2=cust(d.custId);if(c2)c2.Balance=Math.round((c2.Balance-d.amount-(+d.discount||0))*100)/100;if(d.date===today())D.stats.collected+=d.amount}
   if(it.type==='item'){D.inactiveItems=D.inactiveItems||[];if(d.ItemID){var x=item(d.ItemID);if(x){Object.assign(x,d);if(d.Active==='NO'){D.items=D.items.filter(function(y){return y!==x});D.inactiveItems.push(x)}}else if(d.Active==='YES'){var z=D.inactiveItems.filter(function(y){return String(y.ItemID)===String(d.ItemID)})[0];if(z){z.Active='YES';D.inactiveItems=D.inactiveItems.filter(function(y){return y!==z});D.items.push(z)}}}else{d.ItemID=it.id;D.items.push(d)}}
@@ -218,7 +221,7 @@ PAGES.home=function(){var D=S.data,st=D.stats;
   return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><button onclick="go(\'stock\')" style="float:right;background:#D4A72C;color:#0B2545;border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px">📦 Stock</button><button onclick="setLang(S.lang===\'ar\'?\'en\':\'ar\')" style="float:right;margin:0 6px;background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:12px;padding:8px 10px;font-weight:900;font-size:14px">'+(S.lang==='ar'?'EN':'ع')+'</button><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+(multiVan()?' · 🚚 '+esc(myVan()):'')+' <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
   '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div onclick="balTap(\'tocollect\')"><small>TO COLLECT</small><b style="color:var(--red)">'+(S.showBal?money(st.toCollect):'👁 ••••')+'</b></div><div onclick="balTap(\'topay\')"><small>TO PAY</small><b style="color:#B9770E">'+(S.showBal?money(Math.round((S.data.suppliers||[]).reduce(function(s,x){return s+(+x.Balance<0?-x.Balance:0)},0))):'👁 ••••')+'</b></div></div>'+
   '<div class="wrap"><div class="card" onclick="go(\'cash\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-bottom:12px"><div><small class="muted">💵 CASH WITH ME</small><br><b style="font-size:22px">SAR '+money(myCash())+'</b></div><div style="text-align:right">'+Object.keys(D.cash||{}).filter(function(k){return k!==D.user.name&&k!=='Bank'}).map(function(k){return '<small class="muted">'+esc(k)+': <b>'+money(D.cash[k])+'</b></small>'}).join('<br>')+'<br><small style="color:var(--blue);font-weight:800">Give cash ›</small></div></div><button class="big" onclick="newBill()">🧾 NEW BILL</button><div class="tiles">'+
-  [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['📦','Stock','stock'],['📝','Orders'+((S.data.orders||[]).length?' ('+S.data.orders.length+')':''),'orders'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay']].concat(isAdmin()?[['👥','Users','users']]:[]).concat([['📊','Report','report']])
+  [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['📦','Stock','stock'],['📝','Orders'+((S.data.orders||[]).length?' ('+S.data.orders.length+')':''),'orders'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay'],['🪙','Kuri','kuri']].concat(isAdmin()?[['👥','Users','users']]:[]).concat([['📊','Report','report']])
   .map(function(t){return '<button class="tile" onclick="go(\''+t[2]+'\')"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>'+
   '<p class="muted" style="text-align:center">'+D.customers.length+' customers · '+D.items.length+' items</p></div>'};
 
@@ -444,6 +447,74 @@ function savePay(id){var c=cust(id);var a=parseFloat($('amt').value)||0,dc=parse
   var it=enqueue('payment',d);S.hist=[['home']];S.page='done';S.arg={kind:'pay',d:d,id:it.id};render()}
 
 // ---------- expense ----------
+// ---------- Kuri (chit fund) — separate from van cash ----------
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function mIdx(dt){var d=dt?new Date(dt):new Date();return d.getFullYear()*12+d.getMonth()}
+function mName(i){i=+i;return MON[((i%12)+12)%12]+' '+Math.floor(i/12)}
+function kuris(){return (S.data.kuris||[])}
+function kLog(){return (S.data.kuriLog||[])}
+function kuriFund(){return kLog().reduce(function(s,l){var a=+l.Amount||0;return s+(l.Type==='Out'?-a:(l.Type==='In'||l.Type==='Opening'||l.Type==='Receive'?a:0))},0)}
+function kInfo(k){var L=kLog().filter(function(l){return String(l.KuriID)===String(k.KuriID)}),paid={},got=null;
+  L.forEach(function(l){if(l.Type==='Pay')paid[+l.Turn]=l;if(l.Type==='Receive')got=l});
+  var n=+k.Turns||0,amt=+k.Amount||0,cur=mIdx()-(+k.StartIdx)+1,pc=Object.keys(paid).length;
+  var nextPay=0;for(var t=1;t<=n;t++)if(!paid[t]){nextPay=t;break}
+  return {L:L,paid:paid,got:got,n:n,amt:amt,pot:amt*n,cur:cur,paidCount:pc,nextPay:nextPay,end:(+k.StartIdx)+n-1}}
+PAGES.kuri=function(){var f=kuriFund(),ks=kuris();
+  return head('🪙 Kuri','Separate from van cash')+'<div class="wrap">'+
+  '<div class="card" style="text-align:center;background:#0B2545;color:#fff"><small style="color:#D4A72C;letter-spacing:1px">KURI FUND — IN HAND</small><div style="font-size:34px;font-weight:800;margin:4px 0">SAR '+money(f)+'</div><small style="color:#cfd6e2">All kuri money together</small></div>'+
+  '<div class="grid2" style="margin:10px 0"><button class="btn gold" onclick="kuriMove(\'In\')">➕ Money in</button><button class="btn red" onclick="kuriMove(\'Out\')">➖ Withdraw</button></div>'+
+  '<h3 style="margin:14px 2px 6px">Running kuris</h3>'+(ks.length?'<div class="card">'+ks.map(function(k){var I=kInfo(k);
+    var ot=+k.OurTurn?('Our turn: '+mName(+k.StartIdx+(+k.OurTurn)-1)+(I.got?' ✅':' ⏳')):(I.got?'Our turn ✅ received':'Our turn: by draw ⏳');
+    return '<div class="li" onclick="go(\'kuriview\',\''+k.KuriID+'\')"><div class="m"><b>'+esc(k.Name)+' · '+I.n+' × '+money(I.amt)+'</b><small>'+mName(k.StartIdx)+' – '+mName(I.end)+' · '+ot+'</small></div><b>›</b></div>'}).join('')+'</div>':'<div class="card muted">No kuri yet.</div>')+
+  (isAdmin()?'<button class="btn line" style="width:100%;margin-top:10px" onclick="go(\'kurinew\')">➕ New kuri</button>':'')+
+  '<h3 style="margin:14px 2px 6px">Fund entries</h3><div class="card">'+(kLog().filter(function(l){return l.Type!=='Pay'}).slice().reverse().slice(0,40).map(function(l){var neg=l.Type==='Out';
+    var t={In:'Money in',Out:'Withdraw',Opening:'Opening',Receive:'Kuri received'}[l.Type]||l.Type;
+    return '<div class="li"><div class="m"><b>'+t+(l.KuriName?' · '+esc(l.KuriName):'')+'</b><small>'+esc(l.Date)+' · '+esc(l.User||'')+(l.Note?' · '+esc(l.Note):'')+'</small></div><b style="color:'+(neg?'#C0392B':'#1E8449')+'">'+(neg?'−':'+')+money(l.Amount)+'</b></div>'}).join('')||'<div class="muted">No entries yet.</div>')+'</div></div>'};
+function kuriMove(t){var a=prompt(t==='In'?'Money in to kuri fund — amount':'Withdraw from kuri fund — amount');if(!a)return;a=+String(a).replace(/,/g,'');if(!(a>0))return toast('Enter amount');
+  var n=prompt('Note (who / what for)','')||'';enqueue('kurilog',{kind:t,amount:a,note:n,date:today()});toast('Saved');render()}
+PAGES.kurinew=function(){var c=mIdx(),opts='';for(var i=c-12;i<=c+12;i++)opts+='<option value="'+i+'"'+(i===c?' selected':'')+'>'+mName(i)+'</option>';
+  return head('➕ New kuri','Set it once — turns are made for you')+'<div class="wrap"><div class="card">'+
+  '<label>Kuri name</label><input id="kn" placeholder="e.g. Kuri 1">'+
+  '<div class="grid2"><div><label>Each month we pay</label><input id="ka" inputmode="decimal" placeholder="500" oninput="kuriForm()"></div><div><label>Number of turns</label><input id="kt" inputmode="numeric" placeholder="6" oninput="kuriForm()"></div></div>'+
+  '<label>Start month</label><select id="ks" onchange="kuriForm()">'+opts+'</select>'+
+  '<div id="kpot" style="background:#EEF1F6;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px">Fill amount and turns</div>'+
+  '<label>Which month is OUR turn?</label><div id="kour"></div>'+
+  '<div style="font-size:12.5px;color:#6b7685;margin:6px 2px">Months before this month are marked as already paid (no expense).</div>'+
+  (kLog().length?'':'<label>Kuri fund now — money in hand (optional)</label><input id="kf" inputmode="decimal" placeholder="e.g. 8000">')+
+  '<button class="btn gold" style="width:100%;margin-top:12px" onclick="saveKuri()">✅ CREATE KURI</button></div></div>'};
+PAGES.kurinew_after=function(){kuriForm()};
+function kuriForm(){var a=+($('ka').value||0),n=+($('kt').value||0),s=+$('ks').value,box=$('kour');if(!box)return;
+  $('kpot').innerHTML=a&&n?'Pot each turn: <b>'+n+' × '+money(a)+' = '+money(a*n)+'</b> · Ends: <b>'+mName(s+n-1)+'</b>':'Fill amount and turns';
+  var sel=+(box.getAttribute('data-v')||0),h='<div class="card" style="box-shadow:none;border:1px solid #dfe3ea;margin-top:6px">'+
+  '<div class="li" onclick="kuriPick(0)" style="'+(!sel?'background:#FFF7E0;border-radius:10px':'')+'"><div class="m"><b>Not known yet</b><small>Draw every month — tap "We won" when we get it</small></div><span style="font-size:22px">'+(!sel?'☑️':'⬜')+'</span></div>';
+  for(var t=1;t<=Math.min(n,60);t++)h+='<div class="li" onclick="kuriPick('+t+')" style="'+(sel===t?'background:#FFF7E0;border-radius:10px':'')+'"><div class="n">'+t+'</div><div class="m"><b>'+mName(s+t-1)+'</b><small>'+(sel===t?'Our turn — we get '+money(a*n):'')+'</small></div><span style="font-size:22px">'+(sel===t?'☑️':'⬜')+'</span></div>';
+  box.innerHTML=h+'</div>'}
+function kuriPick(t){$('kour').setAttribute('data-v',t);kuriForm()}
+function saveKuri(){var nm=$('kn').value.trim(),a=+($('ka').value||0),n=+($('kt').value||0),s=+$('ks').value,o=+($('kour').getAttribute('data-v')||0);
+  if(!nm)return toast('Enter kuri name');if(!(a>0&&n>0))return toast('Enter amount and turns');
+  var id='K'+Date.now();enqueue('kuri',{id:id,name:nm,amount:a,turns:n,startIdx:s,ourTurn:o});
+  var f=$('kf')&&+String($('kf').value||'').replace(/,/g,'');if(f>0)enqueue('kurilog',{kind:'Opening',amount:f,note:'Kuri money in hand (earlier kuris)',date:today()});
+  var cur=mIdx();for(var t=1;t<=n;t++)if(s+t-1<cur)enqueue('kurilog',{kind:'PaidOld',kuriId:id,kuriName:nm,turn:t,amount:a,note:mName(s+t-1)+' (paid before app)',date:today()});
+  toast('Kuri created');go('kuriview',id)}
+PAGES.kuriview=function(id){var k=kuris().find(function(x){return String(x.KuriID)===String(id)});if(!k)return head('Kuri')+'<div class="wrap"><div class="card">Not found</div></div>';
+  var I=kInfo(k),ot=+k.OurTurn,left=I.n-I.paidCount;
+  var h=head(k.Name+' · '+I.n+' × '+money(I.amt),mName(k.StartIdx)+' – '+mName(I.end))+'<div class="wrap">'+
+  '<div class="stats"><div><small>PAID SO FAR</small><b>'+money(I.paidCount*I.amt)+'</b></div><div><small>STILL TO PAY</small><b style="color:#C0392B">'+money(left*I.amt)+'</b></div><div><small>WE GET</small><b style="color:#1E8449">'+(I.got?'✅ '+money(I.got.Amount):money(I.pot))+'</b></div></div>';
+  if(!I.got)h+='<button class="btn gold" style="width:100%;margin:10px 0 6px" onclick="kuriReceive(\''+k.KuriID+'\')">🎯 '+(ot?'Our kuri received ('+mName(+k.StartIdx+ot-1)+')':'We won — kuri received')+'</button><div style="font-size:12.5px;color:#6b7685;margin:0 4px 10px">Pays this month\'s '+money(I.amt)+' (→ Expenses "Kuri") and puts the kuri money in Kuri fund.</div>';
+  if(I.nextPay)h+='<button class="btn" style="width:100%;margin-top:6px;background:#0B2545;color:#fff" onclick="kuriPay(\''+k.KuriID+'\')">💸 Pay kuri — '+mName(+k.StartIdx+I.nextPay-1)+' ('+money(I.amt)+')</button>';
+  h+='<h3 style="margin:14px 2px 6px">Turns</h3><div class="card">';
+  for(var t=1;t<=I.n;t++){var m=mName(+k.StartIdx+t-1),p=I.paid[t],ours=ot===t||(I.got&&+I.got.Turn===t);
+    h+='<div class="li" style="'+(ours?'background:#FFF7E0;border-radius:10px':'')+'"><div class="n">'+t+'</div><div class="m"><b>'+m+(ours?' · OUR TURN':'')+'</b><small>'+(p?'✅ Paid '+money(p.Amount):'⏳ pay '+money(I.amt))+(ours?(I.got?' · ✅ got '+money(I.got.Amount):' · get '+money(I.pot)):'')+'</small></div></div>'}
+  return h+'</div></div>'};
+function kuriPay(id){var k=kuris().find(function(x){return String(x.KuriID)===String(id)}),I=kInfo(k),t=I.nextPay;if(!t)return;
+  if(!confirm('Pay '+money(I.amt)+' for '+k.Name+' — '+mName(+k.StartIdx+t-1)+'?\nIt goes to Expenses as "Kuri" from your cash.'))return;
+  enqueue('kurilog',{kind:'Pay',kuriId:id,kuriName:k.Name,turn:t,pay:I.amt,month:mName(+k.StartIdx+t-1),date:today()});toast('Saved');render()}
+function kuriReceive(id){var k=kuris().find(function(x){return String(x.KuriID)===String(id)}),I=kInfo(k);
+  var a=prompt('Kuri money received (total)',I.pot);if(!a)return;a=+String(a).replace(/,/g,'');if(!(a>0))return;
+  var t=+k.OurTurn||Math.max(1,Math.min(I.n,I.cur)),payNow=!I.paid[t];
+  if(!confirm('Kuri received: '+money(a)+' → Kuri fund'+(payNow?'\nOur '+mName(+k.StartIdx+t-1)+' share '+money(I.amt)+' → Expenses "Kuri"':'')+'\n\nSave?'))return;
+  enqueue('kurilog',{kind:'Receive',kuriId:id,kuriName:k.Name,turn:t,amount:a,pay:payNow?I.amt:0,month:mName(+k.StartIdx+t-1),date:today()});toast('Saved');render()}
+
 PAGES.expense=function(){return head('Expense')+'<div class="wrap"><div class="card"><label>Category</label><select id="ec">'+S.data.categories.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'</select><label>Amount</label><input id="ea" inputmode="decimal" style="font-size:24px;font-weight:800"><label>Note (what for)</label><input id="en" placeholder="e.g. diesel, lunch"><label>Date</label><input id="ed" type="date" value="'+today()+'"><button class="big" onclick="saveExp()">✅ SAVE EXPENSE</button></div><div class="card"><b style="font-size:17px">Recent expenses</b><p class="muted" style="margin:2px 0 8px">Last 60 days'+(isAdmin()?' · tap one to edit or delete':'')+'</p><div id="exl" class="muted">Loading…</div></div></div>'};
 PAGES.expense_after=function(){run('listExpenses',S.pin,60).then(function(L){S.exl=L;var q=queue().filter(function(x){return x.type==='expense'});$('exl').innerHTML=(q.length?'<div class="muted">'+q.length+' waiting to upload…</div>':'')+(L.length?L.map(function(x,i){return '<div class="li"'+(isAdmin()?' onclick="go(\'expedit\','+i+')"':'')+'><div class="m"><b>'+esc(x.cat)+'</b><small>'+esc(x.d)+' · '+esc(x.no)+' · '+esc(x.by)+(x.note?' · '+esc(x.note):'')+(x.mode&&x.mode!=='Cash'?' · '+esc(x.mode):'')+'</small></div><b style="flex:none">'+money(x.amt)+'</b>'+(isAdmin()?' <span class="muted">›</span>':'')+'</div>'}).join(''):'No expenses')}).catch(function(e){$('exl').textContent='Could not load (offline?)'})};
 PAGES.expedit=function(i){var x=S.exl[i];S.exi=i;var cats=S.data.categories.slice();if(cats.indexOf(x.cat)<0)cats.unshift(x.cat);
