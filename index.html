@@ -150,7 +150,7 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='31';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&S.page==='home'&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+var APPV='32';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&S.page==='home'&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkUpd();if(S.pin&&S.data&&!queue().length)refresh(true)}});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
@@ -278,9 +278,10 @@ function fullRoute(){var pts=custsInRoute().filter(hasLoc).map(function(c){retur
 
 // ---------- new bill ----------
 // ---------- admin: edit / delete bill, users ----------
+function sureDel(what){var w=prompt('DELETE '+what+'?\nThis cannot be undone.\n\nType DELETE to confirm:','');return !!w&&w.trim().toUpperCase()==='DELETE'}
 function isAdmin(){return String((S.data.user||{}).role).toLowerCase()==='admin'}
 function editBillStart(){var b=S.bv,a=S.arg;S.cart={};S.bill={custId:a.cid,prices:{},edit:b.no,origTotal:b.total,origPaid:b.paid,origOld:b.old};b.items.forEach(function(l){var id=l.id||(S.data.items.filter(function(i){return i.Name===l.name})[0]||{}).ItemID;if(id){S.cart[id]=l.qty;S.bill.prices[id]=l.price}});go('billitems')}
-function delBillUI(btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Tap again to DELETE '+S.bv.no;return}btn.disabled=true;var a=S.arg;
+function delBillUI(btn){if(!sureDel('bill '+S.bv.no))return;btn.disabled=true;var a=S.arg;
   run('deleteBill',S.pin,S.bv.no).then(function(){toast('Bill deleted');refresh(true);S.hist=[['home']];go('cust',a.cid)}).catch(function(e){btn.disabled=false;toast(String(e).replace('Error: ',''))})}
 function saveEdit(){var c=cust(S.bill.custId);var L=cartLines();if(!L.length)return toast('No items');var t=cartTotal(),paid=parseFloat($('paid').value)||0,B=S.bill;
   var nbv=Math.round(((B.origOld!=null?B.origOld:c.Balance-(B.origTotal-B.origPaid))+t-paid)*100)/100;toast('Saving…');
@@ -304,7 +305,7 @@ function assignOrder(ref,to){enqueue('orderassign',{ref:ref,to:to});toast('Order
 function oref(o){return o.No||o.ClientId}
 function orderToBill(ref){var o=orders().filter(function(x){return oref(x)===ref})[0];if(!o)return;S.cart={};S.bill={custId:String(o.CustID),prices:{},fromOrder:ref};
   o.Items.forEach(function(l){S.cart[l.id]=l.qty;S.bill.prices[l.id]=l.price});go('billsum')}
-function cancelOrder(ref,btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Tap again to cancel';return}enqueue('orderdone',{ref:ref,status:'CANCELLED'});render()}
+function cancelOrder(ref,btn){if(!confirm('Cancel this order?'))return;enqueue('orderdone',{ref:ref,status:'CANCELLED'});render()}
 PAGES.orders=function(){if(S.oall==null)S.oall=isAdmin();var me=S.data.user.name;var L=orders().filter(function(o){return S.oall||!o.Assigned||o.Assigned===me}).sort(function(a,b){return String(a.Deliver).localeCompare(String(b.Deliver))}),t=today(),tm=tomorrow();
   var grp={};L.forEach(function(o){var k=String(o.Deliver)<=t?'Today':(String(o.Deliver)===tm?'Tomorrow':String(o.Deliver));(grp[k]=grp[k]||[]).push(o)});
   var h=head('Orders',L.length+' open orders')+'<div class="wrap"><div class="chips"><button class="chip'+(S.oall?'':' on')+'" onclick="S.oall=false;render()">👤 My orders</button><button class="chip'+(S.oall?' on':'')+'" onclick="S.oall=true;render()">👥 All</button></div>';if(!L.length)h+='<div class="card muted">No open orders. Open a customer → 📝 Order to add one.</div>';
@@ -574,14 +575,14 @@ PAGES.purview=function(i){var x=(S.pul||[])[i];if(!x)return head('Purchase')+'<d
   (due>0.004?'<div class="row"><span>On credit</span><b style="color:var(--red)">'+money(due)+'</b></div>':'')+
   '<div class="row"><span>Entered by</span><b>'+esc(x.by)+(x.src==='old'?' (old data)':'')+(x.src==='wait'?' · ⏳ waiting':'')+'</b></div></div>'+(x.src==='app'&&isAdmin()?'<div class="grid2"><button class="btn gold" onclick="purEdit('+i+')">✏️ Edit purchase</button><button class="btn red" onclick="purDel('+i+',this)">🗑 Delete</button></div>':'')+(x.src==='old'?'<div class="muted" style="margin:6px 4px">Old SalesOn purchase — view only.</div>':'')+'</div>'};
 function purEdit(i){S.pedit=S.pul[i];go('purchase')}
-function purDel(i,btn){var x=S.pul[i];if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Tap again to DELETE '+x.no;return}btn.disabled=true;run('editPurchase',S.pin,x.no,{del:true}).then(function(){toast(x.no+' deleted · stock taken back');refresh(true);S.hist=[['home']];go('purchases')}).catch(function(e){btn.disabled=false;toast(String(e).replace('Error: ',''))})}
+function purDel(i,btn){var x=S.pul[i];if(!sureDel('purchase '+x.no))return;btn.disabled=true;run('editPurchase',S.pin,x.no,{del:true}).then(function(){toast(x.no+' deleted · stock taken back');refresh(true);S.hist=[['home']];go('purchases')}).catch(function(e){btn.disabled=false;toast(String(e).replace('Error: ',''))})}
 
 PAGES.expense=function(){return head('Expense')+'<div class="wrap"><div class="card"><label>Category</label><select id="ec">'+S.data.categories.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'</select><label>Amount</label><input id="ea" inputmode="decimal" style="font-size:24px;font-weight:800"><label>Note (what for)</label><input id="en" placeholder="e.g. diesel, lunch"><label>Date</label><input id="ed" type="date" value="'+today()+'"><button class="big" onclick="saveExp()">✅ SAVE EXPENSE</button></div><div class="card"><b style="font-size:17px">Recent expenses</b><p class="muted" style="margin:2px 0 8px">Last 60 days'+(isAdmin()?' · tap one to edit or delete':'')+'</p><div id="exl" class="muted">Loading…</div></div></div>'};
 PAGES.expense_after=function(){run('listExpenses',S.pin,60).then(function(L){S.exl=L;var q=queue().filter(function(x){return x.type==='expense'});$('exl').innerHTML=(q.length?'<div class="muted">'+q.length+' waiting to upload…</div>':'')+(L.length?L.map(function(x,i){return '<div class="li"'+(isAdmin()?' onclick="go(\'expedit\','+i+')"':'')+'><div class="m"><b>'+esc(x.cat)+'</b><small>'+esc(x.d)+' · '+esc(x.no)+' · '+esc(x.by)+(x.note?' · '+esc(x.note):'')+(x.mode&&x.mode!=='Cash'?' · '+esc(x.mode):'')+'</small></div><b style="flex:none">'+money(x.amt)+'</b>'+(isAdmin()?' <span class="muted">›</span>':'')+'</div>'}).join(''):'No expenses')}).catch(function(e){$('exl').textContent='Could not load (offline?)'})};
 PAGES.expedit=function(i){var x=S.exl[i];S.exi=i;var cats=S.data.categories.slice();if(cats.indexOf(x.cat)<0)cats.unshift(x.cat);
   return head('Edit expense',x.no+(x.src==='old'?' · from SalesOn':''))+'<div class="wrap"><div class="card"><label>Category</label><select id="xc">'+cats.map(function(c){return '<option'+(c===x.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><label>Amount</label><input id="xa" inputmode="decimal" value="'+esc(x.amt)+'" style="font-size:24px;font-weight:800"><label>Note</label><input id="xn" value="'+esc(x.note)+'"'+(x.src==='old'?' disabled placeholder="(SalesOn entry has no note)"':'')+'><label>Date</label><input id="xd" type="date" value="'+esc(x.d)+'"><button class="big" onclick="saveExpEdit()">✅ SAVE CHANGES</button><button class="btn red" style="width:100%" onclick="delExp(this)">🗑 Delete this expense</button></div></div>'};
 function saveExpEdit(){var x=S.exl[S.exi],a=parseFloat($('xa').value)||0;if(a<=0)return toast('Enter amount');toast('Saving…');run('editExpense',S.pin,x.src,x.no,{date:$('xd').value,category:$('xc').value,amount:a,note:x.src==='old'?undefined:$('xn').value}).then(function(){toast('Expense updated');back()}).catch(function(e){toast(String(e.message||e))})}
-function delExp(btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Tap again to delete';return}var x=S.exl[S.exi];run('editExpense',S.pin,x.src,x.no,{del:true}).then(function(){toast('Deleted');back()}).catch(function(e){toast(String(e.message||e))})}
+function delExp(btn){if(!sureDel('this entry'))return;var x=S.exl[S.exi];run('editExpense',S.pin,x.src,x.no,{del:true}).then(function(){toast('Deleted');back()}).catch(function(e){toast(String(e.message||e))})}
 function saveExp(){var a=parseFloat($('ea').value)||0;if(a<=0)return toast('Enter amount');enqueue('expense',{date:$('ed').value,category:$('ec').value,amount:a,note:$('en').value});toast('Expense saved');back()}
 
 // ---------- purchase ----------
