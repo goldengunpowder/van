@@ -14,7 +14,7 @@
 <style>
 :root{--navy:#0B2545;--gold:#D4A72C;--bg:#EEF1F6;--red:#C0392B;--green:#1E8449;--blue:#1A73E8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1b2430;font-size:16px}
+html,body{overscroll-behavior-y:none}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1b2430;font-size:16px}
 .top{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px;position:sticky;top:0;z-index:5}
 .top h1{margin:4px 0 2px;font-size:22px;letter-spacing:.5px}
 .top .sub{color:var(--gold);font-size:14px}
@@ -150,7 +150,7 @@ function trySync(){if(syncing||!S.pin)return;var q=queue();if(!q.length)return;s
   .catch(function(){syncing=false;showSync()})}
 window.addEventListener('online',trySync);
 // auto-update: when the app comes back to the screen, load the newest version
-var APPV='27';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
+var APPV='28';function checkUpd(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){var t=+(sessionStorage.getItem('updT')||0);if(v.trim()&&v.trim()!==APPV&&!queue().length&&S.page==='home'&&Date.now()-t>60000){sessionStorage.setItem('updT',Date.now());location.reload()}}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkUpd();if(S.pin&&S.data&&!queue().length)refresh(true)}});setTimeout(checkUpd,3000);setInterval(trySync,30000);
 
 // apply a record on the phone right away so balances look right offline
@@ -199,6 +199,7 @@ function logout(){if(confirm('Logout?')){LS.set('pin',null);LS.set('data',null);
 function go(p,arg){if(S.page!==p)S.hist.push([S.page,S.arg]);S.page=p;S.arg=arg;render();window.scrollTo(0,0)}
 function back(){var h=S.hist.pop()||['home'];S.page=h[0];S.arg=h[1];render()}
 function head(title,sub){return '<div class="top"><button class="back" onclick="back()">‹ Back</button><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</div>'}
+function manualRefresh(){toast('Refreshing…');trySync();refresh(false)}
 function render(){var f=PAGES[S.page]||PAGES.home;$('app').innerHTML=f(S.arg);if(PAGES[S.page+'_after'])PAGES[S.page+'_after'](S.arg)}
 
 function routeSel(){var cnt={};S.data.customers.forEach(function(c){var r=c.Route||'No route';cnt[r]=(cnt[r]||0)+1});return '<label>Route</label><select style="font-size:18px;font-weight:800;padding:14px;border:2px solid var(--navy)" onchange="S.route=this.value;LS.set(\'route\',S.route);render()"><option value="ALL"'+(S.route==='ALL'?' selected':'')+'>ALL routes ('+S.data.customers.length+' shops)</option>'+routes().map(function(r){return '<option value="'+esc(r)+'"'+(r===S.route?' selected':'')+'>'+esc(r)+' ('+cnt[r]+')</option>'}).join('')+'</select>'}
@@ -218,7 +219,7 @@ function hasLoc(c){return c.Lat!==''&&c.Lat!=null&&c.Lng!==''&&c.Lng!=null}
 var PAGES={};
 PAGES.home=function(){var D=S.data,st=D.stats;
   var opts=['ALL'].concat(routes()).map(function(r){return '<option'+(r===S.route?' selected':'')+'>'+esc(r)+'</option>'}).join('');
-  return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><button onclick="go(\'stock\')" style="float:right;background:#D4A72C;color:#0B2545;border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px">📦 Stock</button><button onclick="setLang(S.lang===\'ar\'?\'en\':\'ar\')" style="float:right;margin:0 6px;background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:12px;padding:8px 10px;font-weight:900;font-size:14px">'+(S.lang==='ar'?'EN':'ع')+'</button><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+(multiVan()?' · 🚚 '+esc(myVan()):'')+' <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
+  return '<div class="top"><select onchange="S.route=this.value;LS.set(\'route\',S.route);render()" style="width:auto;background:transparent;color:#fff;border:1px solid #ffffff55;margin:0 0 6px;padding:6px 10px">'+opts+'</select><button onclick="go(\'stock\')" style="float:right;background:#D4A72C;color:#0B2545;border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px">📦 Stock</button><button onclick="setLang(S.lang===\'ar\'?\'en\':\'ar\')" style="float:right;margin:0 6px;background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:12px;padding:8px 10px;font-weight:900;font-size:14px">'+(S.lang==='ar'?'EN':'ع')+'</button><h1>'+esc(D.biz)+'</h1><div class="sub">Jeddah · '+esc(D.user.name)+(multiVan()?' · 🚚 '+esc(myVan()):'')+' <a onclick="manualRefresh()" style="color:#0B2545;background:#D4A72C;border-radius:14px;padding:3px 10px;margin-left:8px;font-weight:800;font-size:13px">⟳ Refresh</a> <a onclick="logout()" style="color:#fff;opacity:.6;margin-left:8px">logout</a></div></div>'+
   '<div class="stats"><div><small>TODAY SALES</small><b>'+money(st.sales)+'</b></div><div><small>COLLECTED</small><b>'+money(st.collected)+'</b></div><div onclick="balTap(\'tocollect\')"><small>TO COLLECT</small><b style="color:var(--red)">'+(S.showBal?money(st.toCollect):'👁 ••••')+'</b></div><div onclick="balTap(\'topay\')"><small>TO PAY</small><b style="color:#B9770E">'+(S.showBal?money(Math.round((S.data.suppliers||[]).reduce(function(s,x){return s+(+x.Balance<0?-x.Balance:0)},0))):'👁 ••••')+'</b></div></div>'+
   '<div class="wrap"><div class="card" onclick="go(\'cash\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-bottom:12px"><div><small class="muted">💵 CASH WITH ME</small><br><b style="font-size:22px">SAR '+money(myCash())+'</b></div><div style="text-align:right">'+Object.keys(D.cash||{}).filter(function(k){return k!==D.user.name&&k!=='Bank'}).map(function(k){return '<small class="muted">'+esc(k)+': <b>'+money(D.cash[k])+'</b></small>'}).join('<br>')+'<br><small style="color:var(--blue);font-weight:800">Give cash ›</small></div></div><button class="big" onclick="newBill()">🧾 NEW BILL</button><div class="tiles">'+
   [['🏪','Customers','customers'],['📦','Items','items'],['📄','Bills','bills'],['💵','Collect money','collect'],['🗺️','Route / Map','route'],['💸','Expenses','expense'],['📦','Stock','stock'],['📝','Orders'+((S.data.orders||[]).length?' ('+S.data.orders.length+')':''),'orders'],['🛒','Purchase','purchase'],['🏦','Pay supplier','suppay'],['🪙','Kuri','kuri']].concat(isAdmin()?[['👥','Users','users']]:[]).concat([['📊','Report','report']])
